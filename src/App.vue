@@ -2,15 +2,17 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { listen } from "@tauri-apps/api/event";
 import MenuBar from "./components/MenuBar.vue";
 import OptionsBar from "./components/OptionsBar.vue";
 import ToolBar from "./components/ToolBar.vue";
-import CanvasView from "./components/CanvasView.vue";
+import CanvasArea from "./components/CanvasArea.vue";
 import LayersPanel from "./components/LayersPanel.vue";
 import PropertiesPanel from "./components/PropertiesPanel.vue";
 import StatusBar from "./components/StatusBar.vue";
 import NewDocDialog from "./components/dialogs/NewDocDialog.vue";
 import ResizeDialog from "./components/dialogs/ResizeDialog.vue";
+import GuideDialog from "./components/dialogs/GuideDialog.vue";
 import CanvasSizeDialog from "./components/dialogs/CanvasSizeDialog.vue";
 import FitDialog from "./components/dialogs/FitDialog.vue";
 import ExportDialog from "./components/dialogs/ExportDialog.vue";
@@ -23,7 +25,7 @@ import ConfirmDialog from "./components/dialogs/ConfirmDialog.vue";
 import { api } from "./api";
 import { refresh, run, store, toast } from "./store";
 import { handleShortcut } from "./menus";
-import { ask, importImages, openPath, saveProject } from "./actions";
+import { ask, confirmDiscard, importImages, openPath, saveProject } from "./actions";
 
 const close = () => (store.dialog = null);
 const dropping = ref(false);
@@ -103,6 +105,17 @@ onMounted(async () => {
     }
   }));
 
+  // işletim sisteminden "bununla aç" (dosya ilişkilendirmesi, komut satırı)
+  const openRequests = async () => {
+    const files = await api.takeOpenRequests().catch(() => [] as string[]);
+    if (!files.length) return;
+    if (!(await confirmDiscard("başka bir dosya açmadan önce"))) return;
+    await openPath(files[0]);
+    if (files.length > 1 && store.doc.open) await importImages(files.slice(1).filter((f) => !f.toLowerCase().endsWith(".ekostudio")));
+  };
+  unlisten.push(await listen("eko-open-requests", openRequests));
+  await openRequests();
+
   // otomatik kurtarma kaydı (asıl dosyanın üzerine yazmaz)
   autosaveTimer = window.setInterval(() => { api.autosave().catch(() => {}); }, 60_000);
 
@@ -124,7 +137,7 @@ onBeforeUnmount(() => {
     <OptionsBar />
     <div class="main">
       <ToolBar />
-      <CanvasView />
+      <CanvasArea />
       <div class="vsplit" title="Panel genişliği" @pointerdown="startResize('right', $event)" />
       <aside class="right" :style="{ width: store.rightWidth + 'px' }">
         <LayersPanel :style="{ height: store.layersHeight + 'px' }" />
@@ -144,6 +157,7 @@ onBeforeUnmount(() => {
     <CompressDialog v-if="store.dialog === 'compress'" @close="close" />
     <AdjustDialog v-if="store.dialog === 'adjust'" @close="close" />
     <FeatherDialog v-if="store.dialog === 'feather'" @close="close" />
+    <GuideDialog v-if="store.dialog === 'guide'" @close="close" />
     <RecoveryDialog v-if="store.dialog === 'recovery'" @close="close" />
     <InfoDialogs v-if="store.dialog === 'shortcuts' || store.dialog === 'about'" :kind="store.dialog as 'shortcuts' | 'about'" @close="close" />
     <ConfirmDialog />

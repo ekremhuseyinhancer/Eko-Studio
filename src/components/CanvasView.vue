@@ -14,6 +14,7 @@ import {
 import type { LayerDto, LayerId, RectF, SelMode, Transform } from "../types";
 import { applyCrop, openFile } from "../actions";
 import { modKey } from "../units";
+import { guidePos, setGuides } from "../guides";
 
 const wrap = ref<HTMLDivElement>();
 const base = ref<HTMLCanvasElement>();
@@ -164,7 +165,8 @@ type Drag =
   | { kind: "crop-new"; start: Pt }
   | { kind: "crop-move"; start: Pt; orig: RectF }
   | { kind: "crop-handle"; handle: Exclude<Handle, "rot">; orig: RectF }
-  | { kind: "shape"; start: Pt; cur: Pt };
+  | { kind: "shape"; start: Pt; cur: Pt }
+  | { kind: "guide"; index: number; horizontal: boolean };
 
 let drag: Drag | null = null;
 const guides = { x: [] as number[], y: [] as number[] };
@@ -231,6 +233,23 @@ function drawOverlay() {
           }
         }
       }
+    }
+  }
+
+  // kullanıcı kılavuzları (cetvelden çekilen)
+  const gd = store.guideDraft;
+  if (store.showGuides || gd) {
+    ctx.strokeStyle = "#22d3ee";
+    ctx.lineWidth = 1;
+    const list = store.showGuides ? store.doc.guides.map((g, i) => (gd && gd.index === i ? null : g)) : [];
+    if (gd) list.push({ horizontal: gd.horizontal, pos: gd.pos });
+    for (const g of list) {
+      if (!g) continue;
+      const p = S(g.horizontal ? { x: 0, y: g.pos } : { x: g.pos, y: 0 });
+      ctx.beginPath();
+      if (g.horizontal) { ctx.moveTo(0, Math.round(p.y) + 0.5); ctx.lineTo(cssW, Math.round(p.y) + 0.5); }
+      else { ctx.moveTo(Math.round(p.x) + 0.5, 0); ctx.lineTo(Math.round(p.x) + 0.5, cssH); }
+      ctx.stroke();
     }
   }
 
@@ -416,7 +435,22 @@ function snapTargets(exclude: LayerId[]) {
     tx.push(b.x, b.x + b.w / 2, b.x + b.w);
     ty.push(b.y, b.y + b.h / 2, b.y + b.h);
   }
+  if (store.showGuides) {
+    for (const g of store.doc.guides) (g.horizontal ? ty : tx).push(g.pos);
+  }
   return { tx, ty };
+}
+
+/** Ekran noktasına 4 px içindeki kılavuzun sırası (taşıma aracı). */
+function guideAt(sp: Pt): number | null {
+  if (!store.showGuides || store.lockGuides) return null;
+  let best: number | null = null, bd = 4;
+  store.doc.guides.forEach((g, i) => {
+    const q = docToScreen(store.view, { x: g.pos, y: g.pos });
+    const d = Math.abs(g.horizontal ? q.y - sp.y : q.x - sp.x);
+    if (d <= bd) { bd = d; best = i; }
+  });
+  return best;
 }
 
 // ---------------------------------------------------------------- işaretçi
@@ -447,6 +481,13 @@ async function onDown(e: PointerEvent) {
           return;
         }
       }
+    }
+    const gi = guideAt(sp);
+    if (gi !== null) {
+      const g = store.doc.guides[gi];
+      drag = { kind: "guide", index: gi, horizontal: g.horizontal };
+      store.guideDraft = { index: gi, horizontal: g.horizontal, pos: g.pos };
+      return;
     }
     const inSelected = store.selected.some((id) => {
       const l = findLayer(id);
@@ -623,6 +664,12 @@ function onMove(e: PointerEvent) {
     return;
   }
   switch (drag.kind) {
+    case "guide": {
+      const g = guidePos(drag.horizontal, drag.horizontal ? p.y : p.x, e.altKey);
+      store.guideDraft = { index: drag.index, horizontal: drag.horizontal, pos: g.inside ? g.pos : (drag.horizontal ? p.y : p.x) };
+      drawOverlay();
+      break;
+    }
     case "pan":
       store.view = { ...store.view, panX: drag.px - (sp.x - drag.sx) / store.view.zoom, panY: drag.py - (sp.y - drag.sy) / store.view.zoom };
       break;
@@ -722,6 +769,19 @@ async function onUp(e: PointerEvent) {
   try { wrap.value?.releasePointerCapture(e.pointerId); } catch { /* yok */ }
   if (!d) return;
   switch (d.kind) {
+    case "guide": {
+      const gd = store.guideDraft;
+      store.guideDraft = null;
+      if (!gd) break;
+      const limit = d.horizontal ? store.doc.height : store.doc.width;
+      const list = store.doc.guides.slice();
+      // tuvalin dışına sürüklenen kılavuz silinir
+      if (gd.pos < 0 || gd.pos > limit) list.splice(d.index, 1);
+      else list[d.index] = { horizontal: d.horizontal, pos: gd.pos };
+      await setGuides(list);
+      drawOverlay();
+      break;
+    }
     case "marquee": {
       const r = normRect({ x: d.start.x, y: d.start.y, w: d.cur.x - d.start.x, h: d.cur.y - d.start.y });
       if (r.w * store.view.zoom < 2 && r.h * store.view.zoom < 2) {
@@ -825,6 +885,8 @@ function updateCursor(sp: Pt) {
   else if (t === "brush" || t === "eraser") c = "none";
   else if (t === "move") {
     c = "move";
+    const gi = guideAt(sp);
+    if (gi !== null) c = store.doc.guides[gi].horizontal ? "row-resize" : "col-resize";
     const a = active.value;
     if (a && store.selected.length === 1 && a.kind !== "group" && !a.effectiveLocked) {
       for (const [h, hp] of handlePositions(a)) {
@@ -925,6 +987,7 @@ watch(() => [store.view.zoom, store.view.panX, store.view.panY], () => {
   renderTimer = window.setTimeout(requestRender, 40);
 });
 watch(() => store.renderTick, () => requestRender());
+watch(() => [store.doc.guides, store.showGuides, store.guideDraft], () => drawOverlay(), { deep: true });
 watch(() => [store.selected.slice(), store.tool, store.crop.ratio, store.crop.targetW, store.crop.targetH], (n, o) => {
   if (store.tool === "crop" && (!store.crop.rect || (o && (n[2] !== o[2] || n[3] !== o[3] || n[4] !== o[4])))) initCrop();
   drawOverlay();

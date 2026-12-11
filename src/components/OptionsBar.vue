@@ -161,7 +161,7 @@ label { display: flex; align-items: center; gap: 6px; color: #c9ccd3; }
 .chk { gap: 4px; }
 .num { width: 64px; }
 input[type="range"] { width: 110px; }
-.hint { color: #8b919c; font-size: 12px; }
+.hint { color: #8b919c; font-size: 12px; min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
 .hint.warn { color: #fbbf24; }
 .grow { flex: 1; }
 .seg { display: flex; border: 1px solid #383c46; border-radius: 6px; overflow: hidden; }

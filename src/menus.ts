@@ -4,6 +4,7 @@
 import * as A from "./actions";
 import { active, store } from "./store";
 import { fitView, zoomAt } from "./geometry";
+import { addCenterGuides, clearGuides } from "./guides";
 import type { Tool } from "./types";
 
 export interface MenuItem {
@@ -147,6 +148,18 @@ export const menus: Menu[] = [
       { label: "Uzaklaştır", shortcut: "Ctrl+-", run: () => zoomBy(0.8), enabled: hasDoc },
       { label: "Ekrana sığdır", shortcut: "Ctrl+0", run: () => (store.view = fitView(store.doc.width, store.doc.height, store.viewSize.w, store.viewSize.h)), enabled: hasDoc },
       { label: "Gerçek boyut (%100)", shortcut: "Ctrl+1", run: () => { const v = fitView(store.doc.width, store.doc.height, store.viewSize.w, store.viewSize.h); store.view = zoomAt(v, { x: store.viewSize.w / 2, y: store.viewSize.h / 2 }, 1); }, enabled: hasDoc },
+      { sep: true },
+      { label: "Cetveller", shortcut: "Ctrl+R", run: toggleRulers, checked: () => store.showRulers },
+      {
+        label: "Kılavuzlar",
+        sub: [
+          { label: "Kılavuzları göster", shortcut: "Ctrl+;", run: () => (store.showGuides = !store.showGuides), checked: () => store.showGuides, enabled: hasDoc },
+          { label: "Kılavuzları kilitle", shortcut: "Ctrl+Alt+;", run: () => (store.lockGuides = !store.lockGuides), checked: () => store.lockGuides, enabled: hasDoc },
+          { label: "Yeni kılavuz…", run: () => A.openDialogNamed("guide"), enabled: hasDoc },
+          { label: "Tuvalin ortasına kılavuz ekle", run: () => { store.showGuides = true; addCenterGuides(); }, enabled: hasDoc },
+          { label: "Kılavuzları temizle", run: () => clearGuides(), enabled: () => store.doc.open && store.doc.guides.length > 0 },
+        ],
+      },
     ],
   },
   {
@@ -167,6 +180,11 @@ function allItems(items: MenuItem[] = menus.flatMap((m) => m.items)): MenuItem[]
   return items.flatMap((i) => (i.sub ? allItems(i.sub) : [i]));
 }
 
+function toggleRulers() {
+  store.showRulers = !store.showRulers;
+  localStorage.setItem("eko.rulers", store.showRulers ? "1" : "0");
+}
+
 function matches(e: KeyboardEvent, sc: string): boolean {
   const parts = sc.split("+");
   const key = parts.pop()!;
@@ -175,6 +193,8 @@ function matches(e: KeyboardEvent, sc: string): boolean {
   if (ctrl !== mod || shift !== e.shiftKey || alt !== e.altKey) return false;
   const k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
   if (key === "=" ) return k === "=" || k === "+";
+  // ";" tuşu klavye düzenine göre değişir (Türkçe Q'da "ş"); fiziksel tuşa bak
+  if (key === ";") return e.code === "Semicolon" || k === ";";
   if (key === "Delete") return k === "Delete" || k === "Backspace";
   // Alt basılıyken e.key farklı karakter üretebilir; fiziksel tuşa bak
   if (alt && /^[A-Z]$/.test(key)) return e.code === `Key${key}`;

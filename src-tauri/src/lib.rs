@@ -34,6 +34,9 @@ struct AppState {
     cancels: Mutex<HashMap<u64, Arc<AtomicBool>>>,
     next_cancel: Mutex<u64>,
     last_autosave: Mutex<u64>,
+    /// İşletim sisteminden gelen "bununla aç" dosyaları (komut satırı veya
+    /// macOS açma olayı); arayüz hazır olunca alınır.
+    pending_open: Mutex<Vec<String>>,
 }
 
 fn err<E: std::fmt::Display>(e: E) -> String {
@@ -393,6 +396,31 @@ async fn translate_layers(
 ) -> Res<DocState> {
     with(&st, |s| s.translate(&ids, dx, dy, key.as_deref()))?;
     state_of(&st)
+}
+
+#[tauri::command]
+async fn set_guides(
+    st: State<'_, AppState>,
+    guides: Vec<eko_core::doc::Guide>,
+    key: Option<String>,
+) -> Res<DocState> {
+    with(&st, |s| s.set_guides(guides, key.as_deref()))?;
+    state_of(&st)
+}
+
+/// Komut satırı argümanlarından açılacak dosyalar (Windows/Linux dosya
+/// ilişkilendirmesi `eko-studio <dosya>` biçiminde çağırır).
+fn files_from_args(args: impl Iterator<Item = String>) -> Vec<String> {
+    args.skip(1)
+        .filter(|a| !a.starts_with('-'))
+        .map(|a| a.strip_prefix("file://").map(str::to_owned).unwrap_or(a))
+        .filter(|a| Path::new(a).is_file())
+        .collect()
+}
+
+#[tauri::command]
+fn take_open_requests(st: State<'_, AppState>) -> Vec<String> {
+    std::mem::take(&mut *st.pending_open.lock().unwrap())
 }
 
 #[tauri::command]
@@ -889,7 +917,10 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
-        .manage(AppState::default())
+        .manage(AppState {
+            pending_open: Mutex::new(files_from_args(std::env::args())),
+            ..AppState::default()
+        })
         .invoke_handler(tauri::generate_handler![
             get_state,
             undo,
@@ -921,6 +952,7 @@ pub fn run() {
             set_transform,
             bake_shape,
             translate_layers,
+            set_guides,
             align_layers,
             set_text,
             set_shape,
@@ -957,7 +989,25 @@ pub fn run() {
             recovery_list,
             recovery_open,
             recovery_discard,
+            take_open_requests,
         ])
-        .run(tauri::generate_context!())
-        .expect("Eko Studio başlatılamadı");
+        .build(tauri::generate_context!())
+        .expect("Eko Studio başlatılamadı")
+        .run(|_app, _event| {
+            // macOS: Finder'dan "bununla aç" dosyaları olay olarak gelir
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = _event {
+                use tauri::Emitter;
+                let files: Vec<String> = urls
+                    .iter()
+                    .filter_map(|u| u.to_file_path().ok())
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .collect();
+                if !files.is_empty() {
+                    let st = _app.state::<AppState>();
+                    st.pending_open.lock().unwrap().extend(files);
+                    let _ = _app.emit("eko-open-requests", ());
+                }
+            }
+        });
 }

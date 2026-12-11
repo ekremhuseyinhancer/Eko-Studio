@@ -6,7 +6,9 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::color::Rgba;
-use crate::doc::{Document, Layer, LayerId, LayerKind, LayerPos, Mask, ShapeProps, TextProps};
+use crate::doc::{
+    Document, Guide, Layer, LayerId, LayerKind, LayerPos, Mask, ShapeProps, TextProps,
+};
 use crate::geom::{fit_mapping, Affine, Anchor, FitMode, RectF, Transform};
 use crate::limits::check_dims;
 use crate::raster::Raster;
@@ -302,9 +304,42 @@ pub fn transform_document(doc: &mut Document, m: &Affine, nw: u32, nh: u32) -> R
         }
     }
     rec(&mut doc.layers, m, nw, nh);
+    doc.guides = map_guides(&doc.guides, m, nw, nh);
     doc.width = nw;
     doc.height = nh;
     Ok(())
+}
+
+/// Kılavuzları tuval dönüşümüyle birlikte taşır. Eksene hizalı dönüşümlerde
+/// (kırpma, ölçekleme, tuval boyutu, aynalama, 90° döndürme) kılavuz korunur;
+/// yeni tuvalin dışında kalanlar ve eksene hizalı olmayan dönüşümler atılır.
+pub fn map_guides(guides: &[Guide], m: &Affine, nw: u32, nh: u32) -> Vec<Guide> {
+    const EPS: f64 = 1e-9;
+    let axis = m.b.abs() < EPS && m.c.abs() < EPS;
+    let swap = m.a.abs() < EPS && m.d.abs() < EPS;
+    guides
+        .iter()
+        .filter_map(|g| {
+            let (horizontal, pos) = if axis {
+                if g.horizontal {
+                    (true, m.d * g.pos + m.f)
+                } else {
+                    (false, m.a * g.pos + m.e)
+                }
+            } else if swap {
+                // x' = c·y + e, y' = b·x + f
+                if g.horizontal {
+                    (false, m.c * g.pos + m.e)
+                } else {
+                    (true, m.b * g.pos + m.f)
+                }
+            } else {
+                return None;
+            };
+            let limit = if horizontal { nh } else { nw } as f64;
+            (pos >= -1e-6 && pos <= limit + 1e-6).then_some(Guide { horizontal, pos })
+        })
+        .collect()
 }
 
 /// Kutu matrisini (döndürme + ölçek + öteleme) Transform'a ayrıştırır.

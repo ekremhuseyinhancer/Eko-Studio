@@ -29,7 +29,15 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi", "dmg", "app", "deb", "appimage"],
+    "targets": [
+      "nsis",
+      "msi",
+      "dmg",
+      "app",
+      "deb",
+      "rpm",
+      "appimage"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -41,14 +49,42 @@
     "shortDescription": "Hafif masaüstü görsel düzenleyici",
     "fileAssociations": [
       {
-        "ext": ["ekostudio"],
+        "ext": [
+          "ekostudio"
+        ],
         "name": "Eko Studio Projesi",
         "description": "Eko Studio katmanlı proje dosyası",
         "role": "Editor",
         "mimeType": "application/x-ekostudio"
       }
     ],
-    "macOS": { "minimumSystemVersion": "11.0" },
-    "windows": { "webviewInstallMode": { "type": "downloadBootstrapper" } }
+    "macOS": {
+      "minimumSystemVersion": "11.0"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      }
+    },
+    "linux": {
+      "deb": {
+        "section": "graphics",
+        "desktopTemplate": "linux/eko-studio.desktop",
+        "files": {
+          "/usr/share/mime/packages/eko-studio.xml": "linux/eko-studio-mime.xml"
+        }
+      },
+      "rpm": {
+        "release": "1",
+        "desktopTemplate": "linux/eko-studio.desktop",
+        "files": {
+          "/usr/share/mime/packages/eko-studio.xml": "linux/eko-studio-mime.xml"
+        }
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    },
+    "longDescription": "Eko Studio; katman, maske, kırpma, yazı, şekil ve hedef dosya boyutuna göre sıkıştırma sunan hafif bir görsel düzenleyicidir. Tüm işlemler cihazda yapılır."
   }
 }

@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::blend::BlendMode;
-use crate::doc::{Document, Layer, LayerKind, Mask, ShapeProps, TextProps};
+use crate::doc::{Document, Guide, Layer, LayerKind, Mask, ShapeProps, TextProps, MAX_GUIDES};
 use crate::geom::Transform;
 use crate::limits::check_dims;
 use crate::raster::Raster;
@@ -45,6 +45,9 @@ struct DocRecord {
     height: u32,
     next_id: u64,
     layers: Vec<LayerRecord>,
+    /// Sürüm 1 içinde sonradan eklendi; eski dosyalarda yoktur.
+    #[serde(default)]
+    guides: Vec<Guide>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -220,6 +223,7 @@ pub fn to_bytes(doc: &Document, preview_png: Option<&[u8]>) -> Result<Vec<u8>> {
                 height: doc.height,
                 next_id: doc.next_id,
                 layers,
+                guides: doc.guides.clone(),
             },
         };
         let json =
@@ -372,6 +376,13 @@ pub fn from_bytes(bytes: &[u8]) -> Result<Document> {
         height: m.document.height,
         layers,
         next_id: m.document.next_id,
+        guides: m
+            .document
+            .guides
+            .into_iter()
+            .filter(|g| g.pos.is_finite())
+            .take(MAX_GUIDES)
+            .collect(),
     };
     let max_id = doc.all_ids().into_iter().max().unwrap_or(0);
     doc.next_id = doc.next_id.max(max_id + 1);

@@ -196,3 +196,44 @@ export function renderRequest(v: ViewState, viewW: number, viewH: number, docW: 
   const outH = Math.max(1, Math.round((y1 - y0) * scale));
   return { x0, y0, w: x1 - x0, h: y1 - y0, outW, outH, scale: outW / (x1 - x0) };
 }
+
+// ---------------------------------------------------------------- cetvel
+
+const RULER_STEPS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 50000];
+
+/** Ana çentik aralığı (belge pikseli) ve ara çentik sayısı: ana çentikler en az
+ *  `minPx` CSS piksel aralıklı olur, ara çentikler en az 5 px. */
+export function rulerStep(zoom: number, minPx = 64): { major: number; subdiv: number } {
+  const major = RULER_STEPS.find((s) => s * zoom >= minPx) ?? RULER_STEPS[RULER_STEPS.length - 1];
+  const cands = major % 10 === 0 ? [10, 5, 2] : major % 5 === 0 ? [5] : major % 2 === 0 ? [2] : [1];
+  const subdiv = cands.find((n) => (major / n) * zoom >= 5) ?? 1;
+  return { major, subdiv };
+}
+
+export interface RulerTick { screen: number; value: number; major: boolean }
+
+/** Ekranın [0, length] aralığındaki çentikler. `pan` görünümün sol/üst
+ *  kenarındaki belge koordinatıdır (ViewState.panX / panY). */
+export function rulerTicks(zoom: number, pan: number, length: number): RulerTick[] {
+  const { major, subdiv } = rulerStep(zoom);
+  const step = major / subdiv;
+  const first = Math.floor(pan / step);
+  const last = Math.ceil((pan + length / zoom) / step);
+  const out: RulerTick[] = [];
+  for (let i = first; i <= last && out.length < 5000; i++) {
+    const value = i * step;
+    const isMajor = i % subdiv === 0;
+    out.push({ screen: (value - pan) * zoom, value: Math.round(value * 1000) / 1000, major: isMajor });
+  }
+  return out;
+}
+
+/** `pos` en yakın hedefe `tol` (belge pikseli) içindeyse ona yapışır. */
+export function snapValue(pos: number, targets: number[], tol: number): number {
+  let best = pos, bd = tol;
+  for (const t of targets) {
+    const d = Math.abs(t - pos);
+    if (d <= bd) { bd = d; best = t; }
+  }
+  return best;
+}

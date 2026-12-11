@@ -295,7 +295,21 @@ pub struct Document {
     /// Alttan üste sıralı katmanlar.
     pub layers: Vec<Layer>,
     pub next_id: LayerId,
+    /// Kullanıcı kılavuz çizgileri (belge pikseli cinsinden). Çıktıya girmez.
+    pub guides: Vec<Guide>,
 }
+
+/// Cetvelden çekilen kılavuz çizgisi. `horizontal` ise `pos` bir y değeridir,
+/// değilse x değeridir.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Guide {
+    pub horizontal: bool,
+    pub pos: f64,
+}
+
+/// Bir belgede tutulabilecek en fazla kılavuz sayısı.
+pub const MAX_GUIDES: usize = 500;
 
 /// Katmanın ağaçtaki konumu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -312,6 +326,7 @@ impl Document {
             height,
             layers: Vec::new(),
             next_id: 1,
+            guides: Vec::new(),
         }
     }
 

@@ -9,7 +9,7 @@ import type { ViewState } from "./geometry";
 export const emptyState: DocState = {
   open: false, docId: "", width: 0, height: 0, title: "Eko Studio", path: null, dirty: false,
   canUndo: false, canRedo: false, undoLabel: null, redoLabel: null, layers: [], selection: null,
-  strokeActive: false, adjustPreview: null, warnings: [], change: 0,
+  strokeActive: false, adjustPreview: null, warnings: [], guides: [], change: 0,
 };
 
 export interface Toast { id: number; kind: "info" | "error" | "warn" | "ok"; text: string }
@@ -29,6 +29,11 @@ export const store = reactive({
   busy: null as null | { message: string; fraction: number | null },
   toasts: [] as Toast[],
   snapping: true,
+  showRulers: localStorage.getItem("eko.rulers") !== "0",
+  showGuides: true,
+  lockGuides: false,
+  /** Sürüklenmekte olan kılavuz (index: mevcut kılavuz, null: cetvelden yeni). */
+  guideDraft: null as null | { index: number | null; horizontal: boolean; pos: number },
   dialog: null as null | string,
   renderTick: 0,
   thumbTick: 0,

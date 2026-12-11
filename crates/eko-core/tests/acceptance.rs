@@ -1098,3 +1098,92 @@ fn history_coalesces_slider_drags() {
     assert_eq!(s.doc().unwrap().layers[0].opacity, 1.0);
     assert!(!s.state().can_undo);
 }
+
+// ---------------------------------------------------------------- kılavuzlar
+
+#[test]
+fn guides_saved_undoable_and_follow_canvas_ops() {
+    use eko_core::doc::Guide;
+    let mut s = Session::new();
+    s.new_document(1366, 768, Some(Rgba::WHITE)).unwrap();
+    let g = vec![
+        Guide {
+            horizontal: false,
+            pos: 683.0,
+        },
+        Guide {
+            horizontal: true,
+            pos: 100.25,
+        },
+        Guide {
+            horizontal: false,
+            pos: 1300.0,
+        },
+    ];
+    s.set_guides(g, None).unwrap();
+    let st = s.state();
+    assert_eq!(st.guides.len(), 3);
+    // yarım piksele yuvarlanır
+    assert_eq!(st.guides[1].pos, 100.5);
+    // tuval dışı reddedilir, belge değişmez
+    assert!(s
+        .set_guides(
+            vec![Guide {
+                horizontal: true,
+                pos: 900.0
+            }],
+            None
+        )
+        .is_err());
+    assert_eq!(s.state().guides.len(), 3);
+
+    // proje kaydet / aç: kılavuzlar korunur
+    let bytes = s.project_bytes().unwrap();
+    let doc = eko_core::project::from_bytes(&bytes).unwrap();
+    assert_eq!(doc.guides, s.state().guides);
+
+    // kırpma kılavuzları kaydırır, dışarıda kalanı atar
+    s.crop(
+        RectF {
+            x: 300.0,
+            y: 50.0,
+            w: 900.0,
+            h: 600.0,
+        },
+        None,
+    )
+    .unwrap();
+    let st = s.state();
+    assert_eq!(
+        st.guides,
+        vec![
+            Guide {
+                horizontal: false,
+                pos: 383.0
+            },
+            Guide {
+                horizontal: true,
+                pos: 50.5
+            },
+        ]
+    );
+    // 90° döndürme: dikey kılavuz yataya döner
+    s.rotate_canvas(90).unwrap();
+    let st = s.state();
+    assert_eq!(st.width, 600);
+    assert!(st
+        .guides
+        .iter()
+        .any(|g| g.horizontal && (g.pos - 383.0).abs() < 1e-6));
+    assert!(st
+        .guides
+        .iter()
+        .any(|g| !g.horizontal && (g.pos - (600.0 - 50.5)).abs() < 1e-6));
+
+    // geri al: önce döndürme, sonra kırpma, sonra kılavuz ekleme
+    s.undo().unwrap();
+    s.undo().unwrap();
+    assert_eq!(s.state().guides.len(), 3);
+    s.undo().unwrap();
+    assert!(s.state().guides.is_empty());
+}

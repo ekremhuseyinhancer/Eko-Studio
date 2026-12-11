@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name={{name}}
+GenericName=Görsel düzenleyici
+GenericName[en]=Image Editor
+Comment={{comment}}
+Comment[en]=Lightweight image editor
+Exec={{exec}} %F
+Icon={{icon}}
+Terminal=false
+StartupWMClass=eko-studio
+Categories=Graphics;2DGraphics;RasterGraphics;
+Keywords=resim;fotoğraf;düzenle;katman;kırp;sıkıştır;image;photo;editor;layer;crop;compress;
+MimeType=application/x-ekostudio;image/png;image/jpeg;image/webp;image/gif;image/bmp;image/tiff;

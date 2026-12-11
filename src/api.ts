@@ -3,7 +3,7 @@ import { invoke, Channel } from "@tauri-apps/api/core";
 import type {
   AdjustParams, Anchor, BrushParams, CompressRequest, CompressStart, DocState, EncodeOptions,
   ExportResult, FitMode, ImageFormat, LayerId, OutputSize, RecoveryMeta, RectF, SelMode,
-  ShapeProps, TextProps, Transform, ViewArg,
+  Guide, ShapeProps, TextProps, Transform, ViewArg,
 } from "./types";
 
 export interface LayerPatch {
@@ -55,6 +55,7 @@ export const api = {
   bakeShape: (id: LayerId, key: string | null) => invoke<DocState>("bake_shape", { id, key }),
   translate: (ids: LayerId[], dx: number, dy: number, key: string | null) =>
     invoke<DocState>("translate_layers", { ids, dx, dy, key }),
+  setGuides: (guides: Guide[], key: string | null = null) => invoke<DocState>("set_guides", { guides, key }),
   align: (ids: LayerId[], how: string, toCanvas: boolean) => invoke<DocState>("align_layers", { ids, how, toCanvas }),
   setText: (id: LayerId, props: TextProps, key: string | null = null) => invoke<DocState>("set_text", { id, props, key }),
   setShape: (id: LayerId, props: ShapeProps, key: string | null = null) => invoke<DocState>("set_shape", { id, props, key }),
@@ -103,6 +104,7 @@ export const api = {
   compressBytes: (job: number) => bin("compress_bytes", { job }),
   compressSave: (job: number, path: string) => invoke<ExportResult>("compress_save", { job, path }),
 
+  takeOpenRequests: () => invoke<string[]>("take_open_requests"),
   autosave: () => invoke<boolean>("autosave"),
   recoveryList: () => invoke<RecoveryMeta[]>("recovery_list"),
   recoveryOpen: (docId: string) => invoke<DocState>("recovery_open", { docId }),

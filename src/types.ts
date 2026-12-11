@@ -80,8 +80,12 @@ export interface DocState {
   strokeActive: boolean;
   adjustPreview: LayerId | null;
   warnings: string[];
+  guides: Guide[];
   change: number;
 }
+
+/** Kılavuz çizgisi: horizontal ise pos bir y değeridir, değilse x. */
+export interface Guide { horizontal: boolean; pos: number }
 
 export interface BrushParams { size: number; hardness: number; opacity: number; color: string; erase: boolean }
 

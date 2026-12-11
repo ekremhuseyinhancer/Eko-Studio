@@ -1,6 +1,6 @@
 # Eko Studio
 
-Windows ve macOS için hafif, günlük kullanıma yönelik masaüstü görsel düzenleyici.
+Windows, macOS ve Linux için hafif, günlük kullanıma yönelik masaüstü görsel düzenleyici.
 Görüntü işleme, dosya ve dışa aktarma Rust'ta; masaüstü kabuğu Tauri v2; arayüz Vue 3 + TypeScript.
 
 ## Mimari
@@ -36,7 +36,7 @@ Gerekenler: Rust (stable, 1.80+), Node.js 20+ (22 önerilir), npm.
 
 **Windows 10/11:** Microsoft C++ Build Tools ("Desktop development with C++"), WebView2 (Windows 11'de hazır).
 **macOS 11+:** `xcode-select --install`.
-**Linux (geliştirme için):**
+**Linux (Ubuntu/Debian, geliştirme ve paketleme için):**
 `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev build-essential`
 
 Kayıplı WebP kodlayıcı (libwebp) derlenirken bir C derleyicisi gerekir; yukarıdaki araçlar bunu sağlar.
@@ -64,17 +64,31 @@ npm ci
 | Windows x64 | `npx tauri build` | `target/release/bundle/nsis/*.exe`, `target/release/bundle/msi/*.msi` |
 | macOS Apple Silicon | `rustup target add aarch64-apple-darwin && npx tauri build --target aarch64-apple-darwin` | `target/aarch64-apple-darwin/release/bundle/dmg/*.dmg` |
 | macOS Intel | `rustup target add x86_64-apple-darwin && npx tauri build --target x86_64-apple-darwin` | `target/x86_64-apple-darwin/release/bundle/dmg/*.dmg` |
-| Linux | `npx tauri build --bundles deb,appimage` | `target/release/bundle/deb/`, `appimage/` |
+| Linux x64 / ARM64 | `npx tauri build --bundles deb,rpm,appimage` (AppImage için FUSE yoksa `APPIMAGE_EXTRACT_AND_RUN=1`) | `target/release/bundle/deb/*.deb`, `rpm/*.rpm`, `appimage/*.AppImage` |
 
 İmzalama yapılandırılmadı: macOS'ta ilk açılışta Gatekeeper uyarısı (sağ tık → Aç), Windows'ta SmartScreen uyarısı çıkar.
 Dağıtım için Apple Developer ID + notarization ve Windows kod imzalama sertifikası `tauri.conf.json` / CI gizli değişkenlerine eklenmelidir.
-`.github/workflows/ci.yml` her push'ta Linux'ta lint + testleri + uçtan uca testi çalıştırır, ardından Windows ve macOS (ARM + Intel) paketlerini üretip artefakt olarak yükler.
+`.github/workflows/ci.yml` her push'ta Linux'ta lint + testleri + uçtan uca testi çalıştırır, ardından Windows, macOS (ARM + Intel) ve Linux (x64 + ARM64; deb, rpm, AppImage) paketlerini üretip artefakt olarak yükler. Linux paketleri, eski glibc'li Ubuntu 22.04'te derlendiği için daha yeni dağıtımlarda da çalışır.
+
+### Linux'ta kurulum (son kullanıcı)
+
+| Dağıtım | Komut |
+|---|---|
+| Ubuntu / Debian / Mint | `sudo apt install "./Eko Studio_0.1.0_amd64.deb"` (WebKitGTK bağımlılıkları otomatik kurulur) |
+| Fedora / openSUSE | `sudo dnf install "./Eko Studio-0.1.0-1.x86_64.rpm"` |
+| Diğerleri | `chmod +x "Eko Studio_0.1.0_amd64.AppImage" && "./Eko Studio_0.1.0_amd64.AppImage"` |
+
+Kurulumdan sonra uygulama menüde *Grafik* altında görünür; `.ekostudio` dosyaları ve PNG/JPEG/WebP/GIF/BMP/TIFF görseller için "Birlikte aç" seçeneğine eklenir.
+
+Gereken çalışma zamanı: WebKitGTK 4.1 (Ubuntu 22.04+, Debian 12+, Fedora 36+). Wayland ve X11 desteklenir.
 
 ## Kısa kullanım kılavuzu
 
-**Başlarken.** *Dosya → Aç* (Ctrl+O) ile görsel veya `.ekostudio` projesi açın, ya da dosyayı pencereye sürükleyin. Ctrl+V panodaki görseli yapıştırır. *Görsel ekle* yeni katman olarak ekler.
+**Başlarken.** *Dosya → Aç* (Ctrl+O) ile görsel veya `.ekostudio` projesi açın, ya da dosyayı pencereye sürükleyin veya dosya yöneticisinde çift tıklayın (Birlikte aç). Ctrl+V panodaki görseli yapıştırır. *Görsel ekle* yeni katman olarak ekler.
 
 **Araçlar (sol çubuk).** Taşı V · Dikdörtgen seçim M · Elips seçim Shift+M · Kement L · Sihirli değnek W · Kırp C · Fırça B · Silgi E · Damlalık I · Yazı T · Şekil U · El H (veya Boşluk) · Yakınlaştır Z. Üstteki seçenek çubuğu seçili araca göre değişir (fırça boyutu/sertlik/opaklık, değnek toleransı ve bitişik seçeneği, kırpma oranı vb.).
+
+**Cetvel ve kılavuzlar.** *Görünüm → Cetveller* (Ctrl+R) tuvalin üstünde ve solunda piksel cetvellerini açar/kapatır; cetveller yakınlaştırma ve kaydırmayla güncellenir, imleç konumu pembe, seçili katmanın kapladığı alan mavi şeritle gösterilir. Üst cetvelden aşağı sürükleyince yatay, sol cetvelden sağa sürükleyince dikey kılavuz eklenir (katman kenarlarına, ortaya ve seçime yapışır; Alt ile yapışmasız). Taşı aracıyla kılavuz sürüklenerek taşınır, tuvalin dışına bırakılınca silinir. *Görünüm → Kılavuzlar* menüsünde göster/gizle (Ctrl+;), kilitle, sayısal *Yeni kılavuz…* (px veya %), tuvalin ortasına kılavuz ve temizle bulunur. Katman taşırken kılavuzlara yapışılır. Kılavuzlar projeyle kaydedilir, geri alınabilir, kırpma/döndürme/boyutlandırmayla birlikte konum değiştirir ve dışa aktarılan görsele girmez.
 
 **Katmanlar.** Sağ panelde seçme (Shift/Ctrl ile çoklu), çift tıkla ad değiştirme, sürükleyerek sıralama, göz (gizle) ve kilit, opaklık ve karışım modu. Alttaki düğmeler: yeni katman, grup, maske ekle, kırpma maskesi, çoğalt, yukarı/aşağı, sil.
 
@@ -99,18 +113,21 @@ Dağıtım için Apple Developer ID + notarization ve Windows kod imzalama serti
 |---|---|
 | `cargo fmt --check` | Temiz |
 | `cargo clippy --workspace --all-targets -D warnings` | Uyarı yok |
-| `cargo test --workspace --release` | 28 birim + 17 kabul testi geçti |
+| `cargo test --workspace --release` | 28 birim + 18 kabul testi geçti |
 | `vue-tsc --noEmit` | Hata yok |
-| `vitest run` | 8/8 geçti |
-| `vite build`, `tauri build --debug --no-bundle`, `tauri build --bundles deb` | Başarılı (Eko Studio_0.1.0_amd64.deb, 8,4 MiB) |
-| `e2e/run_e2e.py` (gerçek uygulama, Xvfb + tauri-driver; debug ve release) | 19/19 kontrol geçti |
+| `vitest run` | 11/11 geçti |
+| `vite build`, `tauri build --bundles deb,rpm,appimage` | Başarılı (.deb 8,4 MiB, .rpm 8,5 MiB, AppImage 83 MiB) |
+| `.deb` paketini `apt install` ile kurma | Kuruldu; menü kısayolu, simge ve `.ekostudio` MIME türü kaydı doğrulandı |
+| `e2e/run_e2e.py` (gerçek uygulama, Xvfb + tauri-driver; debug derleme ve kurulu `.deb`) | 27/27 kontrol geçti |
+| AppImage | Açıldı, komut satırından verilen projeyi yükledi (ekran görüntüsüyle kontrol) |
 
-Kabul testleri şunları doğrular: 1366×768'den sünmeden tam 900×600 (kırparak doldur, sığdır, hedef ölçülü kırpma, kodlanmış dosya ölçüsü); katman/maske/yazı/şeklin kaydet-yeniden aç sonrası korunması ve düzenlenebilmesi; dışa aktarmada maske, opaklık ve karışım modlarının (Normal/Çarp/Ekran/Kaplama) doğru uygulanması, gri maske, kırpma maskesi; fırça, silgi, maske, kırpma ve ayarlamanın geri alınabilmesi; seçimin fırçayı sınırlaması; PNG/WebP şeffaflığı ve JPEG arka planı; ~5 MB'lık görselden ≤258 KB hedefe ulaşma ve ulaşılamayan hedefin dürüstçe raporlanması; önizleme baytlarının kaydedilen dosyayla aynı olması; sıkıştırmanın belgeyi değiştirmemesi; Türkçe yazı ve eksik font uyarısı.
+Kabul testleri şunları doğrular: kılavuzların kaydedilip açılması, geri alınması ve kırpma/döndürmeyle konum değiştirmesi; 1366×768'den sünmeden tam 900×600 (kırparak doldur, sığdır, hedef ölçülü kırpma, kodlanmış dosya ölçüsü); katman/maske/yazı/şeklin kaydet-yeniden aç sonrası korunması ve düzenlenebilmesi; dışa aktarmada maske, opaklık ve karışım modlarının (Normal/Çarp/Ekran/Kaplama) doğru uygulanması, gri maske, kırpma maskesi; fırça, silgi, maske, kırpma ve ayarlamanın geri alınabilmesi; seçimin fırçayı sınırlaması; PNG/WebP şeffaflığı ve JPEG arka planı; ~5 MB'lık görselden ≤258 KB hedefe ulaşma ve ulaşılamayan hedefin dürüstçe raporlanması; önizleme baytlarının kaydedilen dosyayla aynı olması; sıkıştırmanın belgeyi değiştirmemesi; Türkçe yazı ve eksik font uyarısı.
 
 ## Bilinen sınırlamalar
 
-- **Windows ve macOS bu ortamda test edilmedi.** Derleme, testler ve GUI yalnızca Linux'ta çalıştırıldı. Windows/macOS paketleri CI'da üretilecek şekilde hazırlandı ama henüz hiç çalıştırılmadı. Kodda platforma özel kısım yok (Tauri/WebView2/WKWebView), yine de gerçek cihazda denenmeli.
-- Bu ortamda yalnızca Linux `.deb` paketi üretildi ve release derleme üzerinde uçtan uca test 19/19 geçti; `.dmg`, `.msi`, `.exe` burada üretilmedi.
+- **Windows ve macOS bu ortamda test edilmedi; Linux ARM64 paketi de yalnızca CI'da üretilecek şekilde ayarlandı.** Derleme, testler ve GUI yalnızca Linux'ta çalıştırıldı. Windows/macOS paketleri CI'da üretilecek şekilde hazırlandı ama henüz hiç çalıştırılmadı. Kodda platforma özel kısım yok (Tauri/WebView2/WKWebView), yine de gerçek cihazda denenmeli.
+- Bu ortamda Linux x64 `.deb`, `.rpm` ve AppImage üretildi. `.deb` Ubuntu 24.04'e kuruldu ve test edildi; `.rpm` Fedora'da, AppImage başka dağıtımlarda denenmedi. `.dmg`, `.msi`, `.exe` burada üretilmedi.
+- Uygulama tek pencereli: zaten açıkken başka bir dosyayı "Birlikte aç" ile açmak (Windows/Linux) yeni bir pencere başlatır.
 - Uygulama imzalanmamış (Gatekeeper/SmartScreen uyarısı).
 - Ayarlamalar seçime değil tüm katmana uygulanır (seçimle sınırlamak için önce seçimi yeni katmana kopyalayın veya maske kullanın).
 - Maske, oluşturulduğu andaki katman alanıyla sınırlıdır; katman sonradan büyütülürse dışarıda kalan kısım maskenin "dış değeri" ile davranır.

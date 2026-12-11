@@ -121,6 +121,59 @@ def main():
               [l for l in st["layers"] if l["id"] == tl["id"]][0]["text"]["text"] == "Düzenlendi ğüşıöç")
         time.sleep(1.5); shot(sid, "03-yeniden-acildi.png")
 
+        # Cetvel + kılavuz: gerçek fare sürüklemesiyle
+        def rect(sel):
+            return js(sid, "const r = document.querySelector(arguments[0]).getBoundingClientRect(); return {x: r.left, y: r.top, w: r.width, h: r.height};", sel)
+        def drag(x0, y0, x1, y1):
+            acts = [{"type": "pointerMove", "duration": 0, "x": int(x0), "y": int(y0), "origin": "viewport"},
+                    {"type": "pointerDown", "button": 0}]
+            for i in range(1, 9):
+                acts.append({"type": "pointerMove", "duration": 30, "origin": "viewport",
+                             "x": int(x0 + (x1 - x0) * i / 8), "y": int(y0 + (y1 - y0) * i / 8)})
+            acts.append({"type": "pointerUp", "button": 0})
+            req("POST", f"/session/{sid}/actions", {"actions": [{"type": "pointer", "id": "mouse",
+                "parameters": {"pointerType": "mouse"}, "actions": acts}]})
+            req("DELETE", f"/session/{sid}/actions")
+            time.sleep(0.6)
+        js(sid, E + "store.showRulers = true; store.snapping = false; store.tool = 'move'; window.dispatchEvent(new Event('eko:fit')); return 1;")
+        time.sleep(1)
+        check("cetveller görünür", js(sid, "return document.querySelectorAll('.ruler').length;") == 2)
+        rh, rv, cw = rect(".ruler.h"), rect(".ruler.v"), rect(".canvas-wrap")
+        view = js(sid, E + "return {...store.view};")
+        to_screen = lambda dx, dy: (cw["x"] + (dx - view["panX"]) * view["zoom"], cw["y"] + (dy - view["panY"]) * view["zoom"])
+        # üst cetvelden y=150'ye, sol cetvelden x=450'ye
+        sx, sy = to_screen(450, 150)
+        drag(rh["x"] + 300, rh["y"] + 10, rh["x"] + 300, sy)
+        drag(rv["x"] + 10, rv["y"] + 200, sx, rv["y"] + 200)
+        g = js(sid, E + "return store.doc.guides;")
+        check("cetvelden sürükleyerek 2 kılavuz eklendi", len(g) == 2 and g[0]["horizontal"] and not g[1]["horizontal"]
+              and abs(g[0]["pos"] - 150) <= 1 and abs(g[1]["pos"] - 450) <= 1, json.dumps(g))
+        shot(sid, "05-cetvel-kilavuz.png")
+        # taşıma aracıyla yatay kılavuzu y=300'e taşı
+        gx, gy = to_screen(100, g[0]["pos"])
+        _, ty = to_screen(100, 300)
+        drag(gx, gy, gx, ty)
+        g2 = js(sid, E + "return store.doc.guides;")
+        check("kılavuz sürükleyerek taşındı", abs(g2[0]["pos"] - 300) <= 1, json.dumps(g2))
+        # dikey kılavuzu tuval dışına (sol cetvelin üstüne) sürükle -> silinir
+        vx, vy = to_screen(g2[1]["pos"], 520)
+        drag(vx, vy, cw["x"] + 2, vy)
+        g3 = js(sid, E + "return store.doc.guides;")
+        # tuval ekranın solunda boşlukla durur; x<0 bölgesine bırakıldı
+        check("tuval dışına bırakılan kılavuz silindi", len(g3) == 1, json.dumps(g3))
+        st_u = js(sid, E + "let s = await api.undo(); applyState(s); return s;")
+        check("kılavuz silme geri alındı", len(st_u["guides"]) == 2)
+        proj2 = os.path.join(OUT, "kilavuzlu.ekostudio")
+        js(sid, E + "applyState(await api.saveProject(arguments[0])); await api.closeDocument(); applyState(await api.openProject(arguments[0])); return 1;", proj2)
+        g4 = js(sid, E + "return store.doc.guides;")
+        check("kılavuzlar projeyle kaydedilip açıldı", g4 == st_u["guides"], json.dumps(g4))
+        # Ctrl+R cetvelleri kapatır
+        js(sid, "window.dispatchEvent(new KeyboardEvent('keydown', {key: 'r', code: 'KeyR', ctrlKey: true, bubbles: true})); return 1;")
+        time.sleep(0.3)
+        n = js(sid, "return document.querySelectorAll('.ruler').length;")
+        js(sid, E + "store.showRulers = true; localStorage.setItem('eko.rulers', '1'); return 1;")
+        check("Ctrl+R cetvelleri gizler", n == 0, f"ruler={n}")
+
         # Normal kaydet
         enc = {"jpegQuality": 90, "jpegBackground": "#ff0000ff", "webpQuality": 85, "webpLossless": False, "pngLevel": 2}
         for fmt in ["png", "jpeg", "webp"]:
@@ -166,6 +219,22 @@ def main():
         except Exception:
             pass
         shot(sid, "04-son.png")
+        req("DELETE", f"/session/{sid}")
+        time.sleep(1)
+
+        # "Birlikte aç": dosya ilişkilendirmesi uygulamayı `eko-studio <dosya>` ile başlatır
+        sid = req("POST", "/session", {"capabilities": {"alwaysMatch": {
+            "tauri:options": {"application": APP, "args": [proj2]}, "browserName": "wry"}}})["value"]["sessionId"]
+        req("POST", f"/session/{sid}/timeouts", {"script": 300000})
+        st = None
+        for _ in range(40):
+            time.sleep(0.5)
+            st = js(sid, "return window.__eko ? window.__eko.store.doc : null;")
+            if st and st["open"]:
+                break
+        check("komut satırından verilen proje açılışta açıldı",
+              st and st["open"] and st["path"] == proj2 and len(st["guides"]) == 2,
+              (st or {}).get("title", "açılmadı"))
         req("DELETE", f"/session/{sid}")
     finally:
         drv.terminate()

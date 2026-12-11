@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::adjust::{apply_raster, AdjustParams};
 use crate::blend::BlendMode;
 use crate::color::Rgba;
-use crate::doc::{Document, Layer, LayerId, LayerKind, ShapeProps, TextProps};
+use crate::doc::{Document, Guide, Layer, LayerId, LayerKind, ShapeProps, TextProps, MAX_GUIDES};
 use crate::export::{render_output, OutputSize};
 use crate::geom::{Affine, Anchor, FitMode, RectF, RectI, Transform};
 use crate::history::History;
@@ -75,6 +75,7 @@ pub struct DocState {
     pub stroke_active: bool,
     pub adjust_preview: Option<LayerId>,
     pub warnings: Vec<String>,
+    pub guides: Vec<Guide>,
     pub change: u64,
 }
 
@@ -411,6 +412,7 @@ impl Session {
                 stroke_active: false,
                 adjust_preview: None,
                 warnings,
+                guides: vec![],
                 change: self.counter,
             };
         };
@@ -482,6 +484,7 @@ impl Session {
             stroke_active: self.stroke.is_some(),
             adjust_preview: self.adjust.as_ref().map(|a| a.layer),
             warnings,
+            guides: doc.guides.clone(),
             change: self.counter,
         }
     }
@@ -740,6 +743,39 @@ impl Session {
             }
             l.transform.sx = sx.signum();
             l.transform.sy = sy.signum();
+            Ok(())
+        })
+    }
+
+    /// Kılavuz listesinin tamamını değiştirir (ekle/taşı/sil/temizle tek
+    /// geri alınabilir adım; `key` sürüklemeleri birleştirir).
+    pub fn set_guides(&mut self, guides: Vec<Guide>, key: Option<&str>) -> Result<()> {
+        if guides.len() > MAX_GUIDES {
+            return Err(EkoError::Invalid(format!(
+                "En fazla {MAX_GUIDES} kılavuz eklenebilir."
+            )));
+        }
+        let (w, h) = {
+            let d = self.doc()?;
+            (d.width as f64, d.height as f64)
+        };
+        let mut clean = Vec::with_capacity(guides.len());
+        for g in guides {
+            let limit = if g.horizontal { h } else { w };
+            if !g.pos.is_finite() || g.pos < 0.0 || g.pos > limit {
+                return Err(EkoError::Invalid("Kılavuz tuvalin dışında.".into()));
+            }
+            // yarım piksele yuvarla: ekranda net, sayısal girişte tutarlı
+            clean.push(Guide {
+                horizontal: g.horizontal,
+                pos: (g.pos * 2.0).round() / 2.0,
+            });
+        }
+        if self.doc()?.guides == clean {
+            return Ok(());
+        }
+        self.edit("Kılavuzlar", key, |d| {
+            d.guides = clean;
             Ok(())
         })
     }
