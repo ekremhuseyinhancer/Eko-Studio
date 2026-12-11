@@ -138,5 +138,6 @@ jobs:
         run: npm run build:web
       - name: Web uçtan uca testi (Chrome)
         run: |
-          python3 -m pip install --quiet pillow
+          sudo apt-get install -y -qq python3-pil >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
+          export EKO_PYTHON=/usr/bin/python3
           node e2e/run_web_e2e.mjs "$(which google-chrome || which chromium)"

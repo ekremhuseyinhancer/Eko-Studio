@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { menus, type MenuItem } from "../menus";
 import { shortcutLabel } from "../units";
+import logoUrl from "../assets/logo.png";
 
 const open = ref<number | null>(null);
 const sub = ref<string | null>(null);
@@ -40,6 +41,7 @@ const en = (it: MenuItem) => !it.enabled || it.enabled();
 
 <template>
   <nav ref="root" class="menubar" role="menubar">
+    <img class="brand" :src="logoUrl" alt="Eko Studio" title="Eko Studio" draggable="false" />
     <div v-for="(m, i) in menus" :key="m.label" class="menu">
       <button class="menu-title" :class="{ on: open === i }" role="menuitem" @mousedown.prevent="toggle(i)" @mouseenter="hover(i)">
         {{ m.label }}
@@ -77,6 +79,7 @@ const en = (it: MenuItem) => !it.enabled || it.enabled();
 </template>
 
 <style scoped>
+.brand { width: 20px; height: 20px; margin: 0 6px 0 2px; flex: none; user-select: none; }
 .menubar { display: flex; gap: 2px; padding: 0 6px; height: 30px; align-items: center; background: #17191e; border-bottom: 1px solid #2b2f37; }
 .menu { position: relative; }
 .menu-title { background: none; border: 0; color: #d7dae0; padding: 5px 10px; border-radius: 5px; font-size: 13px; }

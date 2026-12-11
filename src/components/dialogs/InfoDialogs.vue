@@ -3,6 +3,7 @@ import Modal from "./Modal.vue";
 import { menus } from "../../menus";
 import { shortcutLabel } from "../../units";
 import { isWeb } from "../../platform/env";
+import logoUrl from "../../assets/logo.png";
 const props = defineProps<{ kind: "shortcuts" | "about" }>();
 const emit = defineEmits<{ (e: "close"): void }>();
 const toolKeys = [
@@ -15,6 +16,7 @@ const list = menus.flatMap((m) => m.items.flatMap((i) => (i.sub ? i.sub : [i])).
 <template>
   <Modal :title="props.kind === 'about' ? 'Eko Studio hakkında' : 'Klavye kısayolları'" :width="560" @close="emit('close')">
     <template v-if="props.kind === 'about'">
+      <img class="about-logo" :src="logoUrl" alt="Eko Studio logosu" />
       <p><b>Eko Studio 0.1.0</b> — hafif görsel düzenleyici ({{ isWeb ? "web sürümü" : "masaüstü sürümü" }}).</p>
       <p v-if="isWeb" class="small">Web sürümünde Rust motoru WebAssembly olarak tarayıcınızda çalışır. Açtığınız dosyalar hiçbir sunucuya yüklenmez; kurtarma kayıtları yalnızca bu tarayıcıda saklanır. Tarayıcı bazı kısayolları kendine ayırır (ör. Ctrl+N, Ctrl+W); bunlar için menüyü kullanın.</p>
       <p class="small">Rust (görüntü işleme, dosya, dışa aktarma) + Tauri v2 + Vue 3. Tüm işlemler cihazınızda yapılır; hesap, sunucu veya dosya yükleme yoktur.</p>
@@ -35,4 +37,5 @@ const list = menus.flatMap((m) => m.items.flatMap((i) => (i.sub ? i.sub : [i])).
 .sc { width: 100%; font-size: 12.5px; border-collapse: collapse; }
 .sc td { padding: 3px 6px; border-bottom: 1px solid #2f333c; }
 kbd { background: #2f333c; border-radius: 4px; padding: 1px 6px; font-family: inherit; }
+.about-logo { width: 72px; height: 72px; float: right; margin: 0 0 8px 12px; }
 </style>

@@ -5,6 +5,7 @@
 // kılavuzlar, fırça imleci) ayrı bir katmanda çizilir.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { api } from "../api";
+import logoUrl from "../assets/logo.png";
 import { active, applyState, defaultShape, findLayer, flatLayers, gestureKey, run, store, toast } from "../store";
 import {
   boxCorners, clamp, constrainCrop, docToScreen, fitView, HANDLE_UV, largestRatioRect, layerMatrix,
@@ -1016,6 +1017,7 @@ defineExpose({ fit });
     <canvas ref="overlay" class="cv" />
     <div v-if="emptyHint" class="empty">
       <div class="empty-card">
+        <img class="empty-logo" :src="logoUrl" alt="" draggable="false" />
         <h2>Eko Studio</h2>
         <p>Bir görsel açın, yeni belge oluşturun veya dosyayı buraya sürükleyip bırakın.</p>
         <div class="row">
@@ -1033,6 +1035,7 @@ defineExpose({ fit });
 .cv { position: absolute; inset: 0; }
 .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .empty-card { pointer-events: auto; background: #23262d; border: 1px solid #343842; border-radius: 12px; padding: 28px 32px; text-align: center; max-width: 420px; }
+.empty-logo { width: 88px; height: 88px; display: block; margin: 0 auto 10px; }
 .empty-card h2 { margin: 0 0 8px; font-weight: 600; }
 .empty-card .row { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
 </style>

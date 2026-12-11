@@ -31,7 +31,7 @@ const check = (name, cond, detail = "") => {
   console.log(`${cond ? "PASS" : "FAIL"} ${name}${detail ? `  [${detail}]` : ""}`);
 };
 // PIL ile bağımsız doğrulama
-const pil = (code) => execFileSync("python3", ["-I", "-c", code], { encoding: "utf8" }).trim();
+const pil = (code) => execFileSync(process.env.EKO_PYTHON || "python3", ["-I", "-c", code], { encoding: "utf8" }).trim();
 
 // 1366×768 test görseli
 const src = join(OUT, "kaynak.png");
