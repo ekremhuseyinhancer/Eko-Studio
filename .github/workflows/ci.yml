@@ -20,10 +20,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev webkit2gtk-driver xvfb python3-pil
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-          targets: wasm32-unknown-unknown
+      - name: "Rust (rust-toolchain.toml, 1.100.1)"
+        run: rustup toolchain install
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen@0.2.130
@@ -83,9 +81,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
+      - name: "Rust (rust-toolchain.toml, 1.100.1)"
+        run: rustup toolchain install
+      - name: Hedef platform
+        if: matrix.target
+        run: rustup target add ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
         with:
@@ -123,9 +123,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
+      - name: "Rust (rust-toolchain.toml, 1.100.1)"
+        run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
@@ -138,4 +137,6 @@ jobs:
       - name: Web derlemesi
         run: npm run build:web
       - name: Web uçtan uca testi (Chrome)
-        run: node e2e/run_web_e2e.mjs "$(which google-chrome || which chromium)"
+        run: |
+          python3 -m pip install --quiet pillow
+          node e2e/run_web_e2e.mjs "$(which google-chrome || which chromium)"

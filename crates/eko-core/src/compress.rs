@@ -130,13 +130,13 @@ pub fn encode_png_quantized(
     let nq = color_quant::NeuQuant::new(10, colors, rgba);
     let palette_rgba = nq.color_map_rgba();
     let mut idx = Vec::with_capacity(w as usize * h as usize);
-    for px in rgba.chunks_exact(4) {
+    for px in rgba.as_chunks::<4>().0.iter() {
         idx.push(nq.index_of(px) as u8);
     }
     let n = palette_rgba.len() / 4;
     let mut plte = Vec::with_capacity(n * 3);
     let mut trns = Vec::with_capacity(n);
-    for c in palette_rgba.chunks_exact(4) {
+    for c in palette_rgba.as_chunks::<4>().0.iter() {
         plte.extend_from_slice(&c[..3]);
         trns.push(c[3]);
     }

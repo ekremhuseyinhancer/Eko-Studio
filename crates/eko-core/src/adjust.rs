@@ -156,7 +156,7 @@ pub fn apply_rgba(buf: &mut [u8], w: usize, h: usize, p: &AdjustParams) {
     if p.blur > 0.0 || p.sharpen > 0.0 {
         // premultiplied f32
         let mut f: Vec<f32> = Vec::with_capacity(buf.len());
-        for px in buf.chunks_exact(4) {
+        for px in buf.as_chunks::<4>().0.iter() {
             let a = px[3] as f32 / 255.0;
             f.extend_from_slice(&[
                 px[0] as f32 / 255.0 * a,

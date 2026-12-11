@@ -31,7 +31,7 @@ fn rounded_rect(pb: &mut PathBuilder, x: f32, y: f32, w: f32, h: f32, r: f32) {
 
 /// Premultiplied pixmap → düz RGBA8.
 pub fn unpremultiply(data: &mut [u8]) {
-    for px in data.chunks_exact_mut(4) {
+    for px in data.as_chunks_mut::<4>().0.iter_mut() {
         let a = px[3] as u32;
         if a == 0 {
             px[0] = 0;
@@ -48,7 +48,7 @@ pub fn unpremultiply(data: &mut [u8]) {
 /// İçeriğin altına gölge ekler. `rgba` düz RGBA8, w×h; gölge için yeterli
 /// dolgu payı çağıran tarafından bırakılmış olmalıdır.
 pub fn add_shadow(rgba: &mut [u8], w: usize, h: usize, s: &Shadow) {
-    let mut alpha: Vec<u8> = rgba.chunks_exact(4).map(|p| p[3]).collect();
+    let mut alpha: Vec<u8> = rgba.as_chunks::<4>().0.iter().map(|p| p[3]).collect();
     blur_u8_alpha(&mut alpha, w, h, s.blur / 2.0);
     let dx = s.dx.round() as i64;
     let dy = s.dy.round() as i64;

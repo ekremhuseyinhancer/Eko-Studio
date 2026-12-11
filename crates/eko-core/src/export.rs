@@ -153,7 +153,7 @@ pub fn render_output(doc: &Document, size: &OutputSize) -> Result<(u32, u32, Vec
 /// Şeffaf alanları verilen arka plan rengiyle doldurur (kaynak-üstü).
 pub fn flatten_onto(rgba: &mut [u8], bg: Rgba) {
     let ba = bg.a as f32 / 255.0;
-    for px in rgba.chunks_exact_mut(4) {
+    for px in rgba.as_chunks_mut::<4>().0.iter_mut() {
         let a = px[3] as f32 / 255.0;
         let oa = a + ba * (1.0 - a);
         if oa <= 0.0 {
@@ -170,7 +170,7 @@ pub fn flatten_onto(rgba: &mut [u8], bg: Rgba) {
 pub fn encode_jpeg(w: u32, h: u32, rgba: &[u8], quality: u8, bg: Rgba) -> Result<Vec<u8>> {
     let mut rgb = Vec::with_capacity(w as usize * h as usize * 3);
     let opaque_bg = Rgba { a: 255, ..bg };
-    for px in rgba.chunks_exact(4) {
+    for px in rgba.as_chunks::<4>().0.iter() {
         let a = px[3] as f32 / 255.0;
         let b = [opaque_bg.r, opaque_bg.g, opaque_bg.b];
         for k in 0..3 {
