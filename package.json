@@ -1,0 +1,28 @@
+{
+  "name": "eko-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.1"
+  }
+}

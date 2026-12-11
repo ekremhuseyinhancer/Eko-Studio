@@ -1,0 +1,44 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  font-size: 13px;
+  color: #e5e7eb;
+  background: #16181d;
+}
+* { box-sizing: border-box; }
+html, body, #app { margin: 0; height: 100%; overflow: hidden; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+input, select, textarea {
+  font: inherit; color: #e5e7eb; background: #15171b; border: 1px solid #3a3e48; border-radius: 5px; padding: 3px 6px;
+}
+input[type="checkbox"], input[type="radio"] { accent-color: #3b82f6; }
+input[type="range"] { accent-color: #3b82f6; padding: 0; background: none; border: 0; }
+input[type="color"] { width: 34px; height: 24px; padding: 1px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid #2563eb; outline-offset: -1px; }
+fieldset { border: 1px solid #2f333c; border-radius: 8px; padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 6px; margin: 0; }
+legend { font-size: 11.5px; color: #9aa0aa; padding: 0 4px; }
+label { display: flex; align-items: center; gap: 6px; }
+.btn { background: #2d313a; color: #e5e7eb; border: 1px solid #40454f; border-radius: 6px; padding: 6px 12px; }
+.btn:hover:not(:disabled) { background: #363b45; }
+.btn:disabled { opacity: 0.45; }
+.btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+.btn.primary:hover:not(:disabled) { background: #1d4ed8; }
+.btn.danger { color: #fca5a5; border-color: #7f1d1d; }
+.btn.sm { padding: 3px 8px; font-size: 12px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kv { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.muted { color: #8b919c; }
+.small { font-size: 12px; }
+.warn { color: #fbbf24; }
+p { margin: 0; }
+.panel { background: #1e2026; }
+.ph { display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #aeb3bc; border-bottom: 1px solid #2b2f37; }
+.seg { display: flex; border: 1px solid #383c46; border-radius: 6px; overflow: hidden; }
+.seg.wide button { flex: 1; }
+.seg button { background: #262a31; color: #c9ccd3; border: 0; padding: 5px 10px; font-size: 12.5px; border-right: 1px solid #383c46; }
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: #3b82f6; color: #fff; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #3a3e48; border-radius: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
