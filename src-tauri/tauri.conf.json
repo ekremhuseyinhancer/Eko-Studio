@@ -64,6 +64,9 @@
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
+      },
+      "wix": {
+        "language": "tr-TR"
       }
     },
     "linux": {
