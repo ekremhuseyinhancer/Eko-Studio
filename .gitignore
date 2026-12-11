@@ -4,3 +4,5 @@ target/
 src-tauri/gen/
 *.log
 .DS_Store
+src/web/pkg/
+dist-web/

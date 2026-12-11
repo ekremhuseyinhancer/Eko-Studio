@@ -133,6 +133,8 @@ pub struct Session {
     saved_counter: u64,
     /// İlk açılan görselin dosya boyutu (sıkıştırma karşılaştırması için).
     pub source_file_size: Option<u64>,
+    /// Görselden açılan (henüz proje olarak kaydedilmemiş) belgenin adı.
+    display_name: Option<String>,
     warnings: Vec<String>,
 }
 
@@ -223,6 +225,7 @@ impl Session {
         self.stroke = None;
         self.adjust = None;
         self.path = path;
+        self.display_name = None;
         self.counter += 1;
         refresh_caches(self.doc.as_mut().unwrap());
     }
@@ -244,6 +247,7 @@ impl Session {
         doc.find_mut(id).unwrap().transform =
             Transform::at(0.0, 0.0, d.width as f64, d.height as f64);
         self.reset_with(doc, None);
+        self.display_name = Some(name.to_string());
         self.saved_counter = self.counter.wrapping_sub(1);
         self.source_file_size = file_size;
         self.warnings.extend(d.warnings);
@@ -295,6 +299,14 @@ impl Session {
     /// Kurtarma kaydından açar: dosya yolu bilinmez, değişmiş sayılır.
     pub fn open_recovery(&mut self, path: &Path, original: Option<PathBuf>) -> Result<()> {
         let doc = crate::project::load(path)?;
+        self.reset_with(doc, original);
+        self.saved_counter = self.counter.wrapping_sub(1);
+        Ok(())
+    }
+
+    /// Kurtarma kaydından (bellekteki baytlardan) açar; değişmiş sayılır.
+    pub fn open_recovery_bytes(&mut self, bytes: &[u8], original: Option<PathBuf>) -> Result<()> {
+        let doc = crate::project::from_bytes(bytes)?;
         self.reset_with(doc, original);
         self.saved_counter = self.counter.wrapping_sub(1);
         Ok(())
@@ -472,6 +484,7 @@ impl Session {
                 .as_ref()
                 .and_then(|p| p.file_name())
                 .map(|s| s.to_string_lossy().to_string())
+                .or_else(|| self.display_name.clone())
                 .unwrap_or_else(|| "Adsız".into()),
             path: self.path.as_ref().map(|p| p.to_string_lossy().to_string()),
             dirty: self.counter != self.saved_counter,

@@ -172,9 +172,11 @@ impl TextEngine {
 pub fn engine() -> &'static Mutex<TextEngine> {
     static E: OnceLock<Mutex<TextEngine>> = OnceLock::new();
     E.get_or_init(|| {
-        let sys = std::env::var("EKO_NO_SYSTEM_FONTS")
-            .map(|v| v != "1")
-            .unwrap_or(true);
+        // web sürümünde sistem yazı tiplerine erişilemez
+        let sys = cfg!(not(target_arch = "wasm32"))
+            && std::env::var("EKO_NO_SYSTEM_FONTS")
+                .map(|v| v != "1")
+                .unwrap_or(true);
         Mutex::new(TextEngine::new(sys))
     })
 }

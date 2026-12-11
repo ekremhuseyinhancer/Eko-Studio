@@ -9,7 +9,12 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "wasm": "cargo build -p eko-web --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir src/web/pkg target/wasm32-unknown-unknown/release/eko_web.wasm",
+    "dev:web": "npm run wasm && vite --mode web",
+    "build:web": "npm run wasm && vue-tsc --noEmit && vite build --mode web --base ./ --outDir dist-web",
+    "preview:web": "vite preview --outDir dist-web --port 4173",
+    "test:web-e2e": "node e2e/run_web_e2e.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
@@ -20,6 +25,7 @@
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.0",
     "@vitejs/plugin-vue": "^6.1.1",
+    "puppeteer-core": "^26.1.0",
     "typescript": "~5.9.3",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",

@@ -30,9 +30,17 @@ pub mod limits {
     /// Tek kenar için azami piksel.
     pub const MAX_DIM: u32 = 20_000;
     /// Toplam piksel sınırı (≈ 200 MP).
+    #[cfg(not(target_arch = "wasm32"))]
     pub const MAX_PIXELS: u64 = 200_000_000;
+    /// Web sürümü: WebAssembly en fazla 4 GB adres alanı kullanır; katmanlar,
+    /// geri alma ve önizleme için pay bırakmak üzere ≈ 50 MP.
+    #[cfg(target_arch = "wasm32")]
+    pub const MAX_PIXELS: u64 = 50_000_000;
     /// Kod çözücü için azami bellek ayırma.
+    #[cfg(not(target_arch = "wasm32"))]
     pub const MAX_DECODE_ALLOC: u64 = 2 * 1024 * 1024 * 1024;
+    #[cfg(target_arch = "wasm32")]
+    pub const MAX_DECODE_ALLOC: u64 = 768 * 1024 * 1024;
     /// Geri alma geçmişi adımı.
     pub const MAX_HISTORY: usize = 100;
 

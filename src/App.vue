@@ -25,7 +25,8 @@ import ConfirmDialog from "./components/dialogs/ConfirmDialog.vue";
 import { api } from "./api";
 import { refresh, run, store, toast } from "./store";
 import { handleShortcut } from "./menus";
-import { ask, confirmDiscard, importImages, openPath, saveProject } from "./actions";
+import { ask, confirmDiscard, importFiles, importImages, openFiles, openPath, saveProject } from "./actions";
+import { isWeb } from "./platform/env";
 
 const close = () => (store.dialog = null);
 const dropping = ref(false);
@@ -60,7 +61,7 @@ async function onPaste(e: ClipboardEvent) {
   if (file) {
     e.preventDefault();
     const bytes = new Uint8Array(await file.arrayBuffer());
-    await run(() => api.importImageBytes(bytes, store.selected[store.selected.length - 1] ?? null), "Yapıştırılıyor…");
+    await run(() => api.importImageBytes(bytes, store.selected[store.selected.length - 1] ?? null, file.name || null), "Yapıştırılıyor…");
   }
 }
 
@@ -74,6 +75,52 @@ onMounted(async () => {
   await refresh();
   api.listFonts().then((f) => (store.fonts = f)).catch(() => (store.fonts = ["Noto Sans"]));
 
+  if (isWeb) setupWeb();
+  else await setupDesktop();
+
+  // otomatik kurtarma kaydı (asıl dosyanın üzerine yazmaz)
+  autosaveTimer = window.setInterval(() => { api.autosave().catch(() => {}); }, 60_000);
+
+  const rec = await api.recoveryList().catch(() => []);
+  if (rec.length) toast(`${rec.length} kurtarma kaydı bulundu. Dosya › Kurtarma kayıtları… menüsünden açabilirsiniz.`, "warn", 12000);
+});
+
+/** Web: sürükle-bırak, sekme kapatma uyarısı. */
+function setupWeb() {
+  let depth = 0;
+  const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+  const enter = (e: DragEvent) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; dropping.value = true; };
+  const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault(); };
+  const leave = () => { depth = Math.max(0, depth - 1); if (!depth) dropping.value = false; };
+  const drop = async (e: DragEvent) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    depth = 0;
+    dropping.value = false;
+    const files = Array.from(e.dataTransfer?.files ?? []);
+    if (!files.length) return;
+    if (!store.doc.open) await openFiles(files);
+    else await importFiles(files);
+  };
+  // kaydedilmemiş değişiklik varken sekmeyi kapatmadan önce tarayıcı sorar
+  const beforeUnload = (e: BeforeUnloadEvent) => {
+    if (store.doc.open && store.doc.dirty) { api.autosave().catch(() => {}); e.preventDefault(); e.returnValue = ""; }
+  };
+  window.addEventListener("dragenter", enter);
+  window.addEventListener("dragover", over);
+  window.addEventListener("dragleave", leave);
+  window.addEventListener("drop", drop);
+  window.addEventListener("beforeunload", beforeUnload);
+  unlisten.push(() => {
+    window.removeEventListener("dragenter", enter);
+    window.removeEventListener("dragover", over);
+    window.removeEventListener("dragleave", leave);
+    window.removeEventListener("drop", drop);
+    window.removeEventListener("beforeunload", beforeUnload);
+  });
+}
+
+async function setupDesktop() {
   const win = getCurrentWindow();
   unlisten.push(await win.onCloseRequested(async (ev) => {
     if (!store.doc.open || !store.doc.dirty) return;
@@ -115,13 +162,7 @@ onMounted(async () => {
   };
   unlisten.push(await listen("eko-open-requests", openRequests));
   await openRequests();
-
-  // otomatik kurtarma kaydı (asıl dosyanın üzerine yazmaz)
-  autosaveTimer = window.setInterval(() => { api.autosave().catch(() => {}); }, 60_000);
-
-  const rec = await api.recoveryList().catch(() => []);
-  if (rec.length) toast(`${rec.length} kurtarma kaydı bulundu. Dosya › Kurtarma kayıtları… menüsünden açabilirsiniz.`, "warn", 12000);
-});
+}
 
 onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKey);

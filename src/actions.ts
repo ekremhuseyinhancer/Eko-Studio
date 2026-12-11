@@ -3,6 +3,8 @@
 import { reactive } from "vue";
 import { open as openDialog, save as saveDialog } from "@tauri-apps/plugin-dialog";
 import { api } from "./api";
+import { isWeb } from "./platform/env";
+import { pickFiles, recoveryDelete, saveBytes } from "./platform/files";
 import { active, applyState, flatLayers, run, store, toast } from "./store";
 import type { LayerId } from "./types";
 
@@ -41,8 +43,37 @@ export async function confirmDiscard(what = "devam etmeden"): Promise<boolean> {
 
 const IMAGE_EXT = ["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff"];
 
+const ACCEPT_IMAGES = IMAGE_EXT.map((e) => `.${e}`).join(",") + ",image/*";
+
+/** Web: seçilen/bırakılan dosyaları açar (ilk dosya belge, kalanlar katman). */
+export async function openFiles(files: File[]) {
+  if (!files.length) return;
+  const [first, ...rest] = files;
+  const bytes = new Uint8Array(await first.arrayBuffer());
+  if (first.name.toLowerCase().endsWith(".ekostudio")) await run(() => api.openProjectBytes(first.name, bytes), "Proje açılıyor…");
+  else await run(() => api.openImageBytes(first.name, bytes), "Görsel açılıyor…");
+  if (rest.length && store.doc.open) await importFiles(rest);
+}
+
+/** Web: dosyaları açık belgeye katman olarak ekler. */
+export async function importFiles(files: File[]) {
+  for (const f of files) {
+    if (f.name.toLowerCase().endsWith(".ekostudio")) {
+      if (!store.doc.open || (await confirmDiscard("projeyi açmadan önce"))) await openFiles([f]);
+      continue;
+    }
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    const s = await run(() => api.importImageBytes(bytes, active.value?.id ?? null, f.name), "Görsel ekleniyor…");
+    if (s) selectTop();
+  }
+}
+
 export async function openFile() {
   if (!(await confirmDiscard("başka bir dosya açmadan önce"))) return;
+  if (isWeb) {
+    await openFiles(await pickFiles(`${ACCEPT_IMAGES},.ekostudio`, false));
+    return;
+  }
   const p = await openDialog({
     multiple: false,
     filters: [
@@ -65,6 +96,10 @@ export async function openPath(p: string) {
 
 export async function importImages(paths?: string[]) {
   let list = paths;
+  if (!list && isWeb) {
+    await importFiles(await pickFiles(ACCEPT_IMAGES, true));
+    return;
+  }
   if (!list) {
     const p = await openDialog({ multiple: true, filters: [{ name: "Görseller", extensions: IMAGE_EXT }] });
     if (!p) return;
@@ -90,12 +125,53 @@ function selectTop() {
 }
 
 export async function pasteImage() {
+  if (isWeb) {
+    // tarayıcı: Ctrl+V doğrudan "paste" olayıyla gelir; menüden pano API'si
+    try {
+      const items = await navigator.clipboard.read();
+      for (const it of items) {
+        const type = it.types.find((t) => t.startsWith("image/"));
+        if (!type) continue;
+        const bytes = new Uint8Array(await (await it.getType(type)).arrayBuffer());
+        const r = await run(() => api.importImageBytes(bytes, active.value?.id ?? null, null), "Panodan yapıştırılıyor…");
+        if (r) selectTop();
+        return;
+      }
+      toast("Panoda görsel bulunamadı.", "warn");
+    } catch {
+      toast("Tarayıcı panoya erişime izin vermedi. Görseli Ctrl+V ile yapıştırın.", "warn", 7000);
+    }
+    return;
+  }
   const s = await run(() => api.pasteImage(active.value?.id ?? null), "Panodan yapıştırılıyor…");
   if (s) selectTop();
 }
 
+const PROJECT_KIND = { description: "Eko Studio projesi", mime: "application/x-ekostudio", ext: ["ekostudio"] };
+
+/** Web: proje baytlarını kullanıcının seçtiği dosyaya yazar (veya indirir). */
+async function saveProjectWeb(asNew: boolean): Promise<boolean> {
+  const docId = store.doc.docId;
+  const base = store.doc.title.replace(/\.[^.]+$/, "") || "Adsız";
+  const bytes = await run(() => api.projectBytes(), "Proje hazırlanıyor…");
+  if (!bytes) return false;
+  try {
+    const r = await saveBytes(`${base}.ekostudio`, bytes, PROJECT_KIND, { docId, reuse: !asNew && !!store.doc.path });
+    if (!r) return false;
+    const name = r.name.toLowerCase().endsWith(".ekostudio") ? r.name : `${r.name}.ekostudio`;
+    await run(() => api.markSaved(name));
+    await recoveryDelete(docId);
+    toast(r.downloaded ? `Proje indirildi: ${name} (tarayıcının indirme klasörü)` : `Proje kaydedildi: ${name}`, "ok");
+    return true;
+  } catch (e) {
+    toast(`Kaydedilemedi: ${String(e)}`, "error");
+    return false;
+  }
+}
+
 export async function saveProject(): Promise<boolean> {
   if (!store.doc.open) return false;
+  if (isWeb) return saveProjectWeb(false);
   if (!store.doc.path || !store.doc.path.toLowerCase().endsWith(".ekostudio")) return await saveProjectAs();
   const p = store.doc.path;
   const r = await run(() => api.saveProject(p), "Proje kaydediliyor…");
@@ -105,6 +181,7 @@ export async function saveProject(): Promise<boolean> {
 
 export async function saveProjectAs(): Promise<boolean> {
   if (!store.doc.open) return false;
+  if (isWeb) return saveProjectWeb(true);
   const base = store.doc.title.replace(/\.[^.]+$/, "") || "Adsız";
   const p = await saveDialog({ defaultPath: `${base}.ekostudio`, filters: [{ name: "Eko Studio projesi", extensions: ["ekostudio"] }] });
   if (!p) return false;

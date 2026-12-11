@@ -1,0 +1,54 @@
+name: Web sürümünü yayınla (GitHub Pages)
+
+# main dalına her gönderimde web sürümü derlenir, gerçek tarayıcıda test
+# edilir ve GitHub Pages'e yayınlanır. Depo ayarlarında
+# Settings › Pages › Source: "GitHub Actions" seçili olmalıdır.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.130
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Web derlemesi
+        run: npm run build:web
+      - name: Web uçtan uca testi (Chrome)
+        run: node e2e/run_web_e2e.mjs "$(which google-chrome || which chromium)"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

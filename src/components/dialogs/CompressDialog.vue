@@ -7,6 +7,8 @@ import CompareView from "./CompareView.vue";
 import { api } from "../../api";
 import { store, toast } from "../../store";
 import { formatBytes, formatExact, reduction, toBytes, type SizeUnit } from "../../units";
+import { isWeb } from "../../platform/env";
+import { saveBytes } from "../../platform/files";
 import type { CompressRequest, CompressStart, ImageFormat, OutputSize } from "../../types";
 
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -35,7 +37,9 @@ watch([() => ({ ...req, png: { ...req.png } }), targetValue, unit, size], () => 
 
 const qualityHelp = computed(() => ({
   jpeg: "JPEG kalitesi 1–100 (libjpeg ölçeği). Hedef modunda bu değer aranacak en yüksek kalitedir.",
-  webp: "WebP kalitesi 0–100 (libwebp ölçeği; JPEG ile aynı anlama gelmez). Şeffaflık korunur.",
+  webp: isWeb
+    ? "WebP kalitesi 0–100 (web sürümünde saf Rust webp-lossy kodlayıcısı; libwebp ölçeğine yakın ama aynı değil, JPEG ile de aynı anlama gelmez). Şeffaflık korunur."
+    : "WebP kalitesi 0–100 (libwebp ölçeği; JPEG ile aynı anlama gelmez). Şeffaflık korunur.",
   png: "PNG kayıpsızdır; “kalite” yoktur. Boyut, kayıpsız optimizasyonla ve yalnızca izin verirseniz renk azaltmayla küçülür.",
 }[req.format]));
 
@@ -78,6 +82,20 @@ async function saveResult() {
   if (!r || stale.value) return;
   const ext = r.report.format === "jpeg" ? "jpg" : r.report.format;
   const base = store.doc.title.replace(/\.[^.]+$/, "") || "gorsel";
+  if (isWeb) {
+    try {
+      // önizlemede gösterilen baytların kendisi kaydedilir
+      const bytes = await api.compressBytes(r.job);
+      const mime = { jpeg: "image/jpeg", webp: "image/webp", png: "image/png" }[r.report.format];
+      const s = await saveBytes(`${base}-sikistirilmis.${ext}`, bytes, { description: r.report.format.toUpperCase(), mime, ext: r.report.format === "jpeg" ? ["jpg", "jpeg"] : [ext] });
+      if (!s) return;
+      toast(`${s.downloaded ? "İndirildi" : "Kaydedildi"}: ${s.name} — ${formatBytes(bytes.length)} (${formatExact(bytes.length)}), önizlemedeki dosyanın aynısı.`, "ok", 9000);
+      emit("close");
+    } catch (e) {
+      toast(String(e), "error");
+    }
+    return;
+  }
   const p = await save({ defaultPath: `${base}-sikistirilmis.${ext}`, filters: [{ name: r.report.format.toUpperCase(), extensions: r.report.format === "jpeg" ? ["jpg", "jpeg"] : [ext] }] });
   if (!p) return;
   const path = /\.[a-z0-9]+$/i.test(p) ? p : `${p}.${ext}`;

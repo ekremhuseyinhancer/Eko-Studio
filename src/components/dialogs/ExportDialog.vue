@@ -6,6 +6,8 @@ import OutputSizeEditor from "./OutputSizeEditor.vue";
 import { api } from "../../api";
 import { run, store, toast } from "../../store";
 import { formatBytes, formatExact } from "../../units";
+import { isWeb } from "../../platform/env";
+import { saveBytes } from "../../platform/files";
 import type { EncodeOptions, ImageFormat, OutputSize } from "../../types";
 
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -19,6 +21,20 @@ async function doExport() {
   const base = store.doc.title.replace(/\.[^.]+$/, "") || "gorsel";
   const ext = format.value === "jpeg" ? "jpg" : format.value;
   const names: Record<ImageFormat, string> = { png: "PNG görseli", jpeg: "JPEG görseli", webp: "WebP görseli" };
+  if (isWeb) {
+    const out = await run(() => api.exportBytes(format.value, { ...opts }, size.value), "Dışa aktarılıyor…");
+    if (!out) return;
+    const mime = { png: "image/png", jpeg: "image/jpeg", webp: "image/webp" }[format.value];
+    try {
+      const r = await saveBytes(`${base}.${ext}`, out.bytes, { description: names[format.value], mime, ext: format.value === "jpeg" ? ["jpg", "jpeg"] : [ext] });
+      if (!r) return;
+      toast(`${r.downloaded ? "İndirildi" : "Kaydedildi"}: ${r.name} — ${out.width} × ${out.height} px, ${formatBytes(out.bytes.length)} (${formatExact(out.bytes.length)})`, "ok", 8000);
+      emit("close");
+    } catch (e) {
+      toast(`Kaydedilemedi: ${String(e)}`, "error");
+    }
+    return;
+  }
   const p = await save({ defaultPath: `${base}.${ext}`, filters: [{ name: names[format.value], extensions: format.value === "jpeg" ? ["jpg", "jpeg"] : [ext] }] });
   if (!p) return;
   const path = /\.[a-z0-9]+$/i.test(p) ? p : `${p}.${ext}`;

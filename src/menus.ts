@@ -5,6 +5,7 @@ import * as A from "./actions";
 import { active, store } from "./store";
 import { fitView, zoomAt } from "./geometry";
 import { addCenterGuides, clearGuides } from "./guides";
+import { isWeb } from "./platform/env";
 import type { Tool } from "./types";
 
 export interface MenuItem {
@@ -214,6 +215,8 @@ export function handleShortcut(e: KeyboardEvent): boolean {
   }
   for (const it of allItems()) {
     if (!it.shortcut || !it.run) continue;
+    // web: Ctrl+V tarayıcının "paste" olayına bırakılır (pano izni gerekmez)
+    if (isWeb && it.shortcut === "Ctrl+V") continue;
     if (matches(e, it.shortcut)) {
       if (it.enabled && !it.enabled()) return true;
       it.run();

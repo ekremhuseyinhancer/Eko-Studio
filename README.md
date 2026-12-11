@@ -1,7 +1,11 @@
 # Eko Studio
 
-Windows, macOS ve Linux için hafif, günlük kullanıma yönelik masaüstü görsel düzenleyici.
-Görüntü işleme, dosya ve dışa aktarma Rust'ta; masaüstü kabuğu Tauri v2; arayüz Vue 3 + TypeScript.
+Hafif, günlük kullanıma yönelik görsel düzenleyici. İki biçimde çalışır:
+
+- **Masaüstü** (Windows, macOS, Linux): Tauri v2 uygulaması.
+- **Web**: aynı Rust motoru WebAssembly'e derlenir ve tarayıcıda çalışır; GitHub Pages'ten kurulumsuz açılır. Dosyalar hiçbir sunucuya yüklenmez.
+
+Görüntü işleme, dosya biçimleri ve dışa aktarma Rust'ta (`eko-core`); arayüz Vue 3 + TypeScript ve iki sürümde aynıdır.
 
 ## Mimari
 
@@ -24,10 +28,15 @@ crates/eko-core/   Tüm görüntü mantığı (Tauri'den bağımsız, test edile
   project.rs       .ekostudio proje formatı (ZIP + manifest.json + gömülü PNG varlıklar + SHA-256)
   session.rs       Arayüzün kullandığı oturum API'si
 crates/eko-core/tests/acceptance.rs   Kabul testleri
+crates/eko-web/     Web motoru: eko-core'u WebAssembly'e bağlar; masaüstü komutlarıyla aynı adlar
 src-tauri/          İnce Tauri komut katmanı, uzun işler arka planda, ilerleme + iptal
 src/                Vue 3 + TS arayüz (tüm piksel işleri Rust'ta; arayüz yalnızca çizer)
-e2e/run_e2e.py      Gerçek uygulamada uçtan uca test (tauri-driver)
-.github/workflows/ci.yml   Lint + testler (Linux), Windows/macOS paketleri
+  platform/         Masaüstü (Tauri IPC) / web (Web Worker) taşıyıcı, web dosya ve kurtarma işlemleri
+  web/              Web Worker'lar: belge motoru ve ayrı (iptal edilebilir) sıkıştırma worker'ı
+e2e/run_e2e.py      Masaüstü uygulamasında uçtan uca test (tauri-driver)
+e2e/run_web_e2e.mjs Web sürümünde uçtan uca test (gerçek Chrome, puppeteer-core)
+.github/workflows/ci.yml     Lint + testler + iki uçtan uca test, Windows/macOS/Linux paketleri
+.github/workflows/pages.yml  Web sürümünü derler, test eder, GitHub Pages'e yayınlar
 ```
 
 ## Kurulum
@@ -56,6 +65,35 @@ npm ci
 | `cargo clippy --workspace --all-targets -- -D warnings` | Rust lint |
 | `EKO_NO_SYSTEM_FONTS=1 cargo test --workspace --release` | Çekirdek + kabul testleri |
 | `xvfb-run -a python3 e2e/run_e2e.py target/debug/eko-studio` | Uçtan uca GUI testi (Linux; `cargo install tauri-driver`, `webkit2gtk-driver`, `python3-pil` gerekir, önce `npx tauri build --debug --no-bundle`) |
+
+## Web sürümü
+
+Ek gereksinim: `rustup target add wasm32-unknown-unknown` ve `cargo install wasm-bindgen-cli --version 0.2.130 --locked` (sürüm `crates/eko-web/Cargo.toml` ile aynı olmalı).
+
+| Komut | Ne yapar |
+|---|---|
+| `npm run dev:web` | Rust motorunu wasm'a derler, tarayıcıda geliştirme sunucusu açar (http://localhost:1420) |
+| `npm run build:web` | Yayın derlemesi: `dist-web/` (göreli yollar; herhangi bir statik sunucuda veya alt klasörde çalışır) |
+| `npm run preview:web` | `dist-web/`'i yerelde sunar (http://localhost:4173) |
+| `npm run test:web-e2e` | Gerçek Chrome ile uçtan uca test (`CHROME_PATH` veya ilk argüman Chrome yolu) |
+
+**GitHub Pages'te yayın:** Depoda *Settings › Pages › Source* için **GitHub Actions** seçin. `main` dalına her gönderimde `.github/workflows/pages.yml` web sürümünü derler, Chrome'da uçtan uca test eder ve `https://<kullanıcı>.github.io/<depo>/` adresine yayınlar. Not: GitHub Pages ücretsiz planda yalnızca **herkese açık** depolarda çalışır; özel depoda Pages için GitHub Pro/Team gerekir.
+
+**Web ile masaüstü arasındaki farklar:**
+
+| Konu | Masaüstü | Web |
+|---|---|---|
+| Dosya açma | Sistem penceresi, sürükle-bırak, "Birlikte aç" | Tarayıcı dosya seçici, sürükle-bırak |
+| Kaydetme | Seçilen yola atomik yazma | Chrome/Edge: "Farklı kaydet" penceresi (Ctrl+S aynı dosyanın üzerine yazar). Firefox/Safari: indirme klasörüne indirir |
+| Kurtarma kaydı | Uygulama veri klasörü | Bu tarayıcının IndexedDB deposu |
+| Kayıplı WebP | libwebp (C) | Saf Rust `webp-lossy` (libwebp WebAssembly'e derlenemiyor); kalite ölçeği yakın ama aynı değil |
+| PNG optimizasyonu | oxipng | En yüksek zlib düzeyi + uyarlamalı filtre (kayıpsız; oxipng kadar küçültmez) |
+| Yazı tipleri | Sistem yazı tipleri + Noto Sans | Yalnızca gömülü Noto Sans (eksik font uyarısı gösterilir) |
+| Azami görsel | 200 MP | ≈ 50 MP (WebAssembly 4 GB adres alanı) |
+| Kısayollar | Hepsi | Tarayıcının ayırdıkları (Ctrl+N, Ctrl+W, Ctrl+T) menüden kullanılır |
+| İlk açılış | — | ≈ 3,2 MB (gzip) motor indirilir, sonra tarayıcı önbelleğinden gelir |
+
+Uzun işlemler (render, sıkıştırma) Web Worker'larda çalışır; arayüz donmaz. Sıkıştırma iptali, ayrı sıkıştırma worker'ı sonlandırılarak yapılır ve belge etkilenmez.
 
 ## Paketleme
 
@@ -115,13 +153,17 @@ Gereken çalışma zamanı: WebKitGTK 4.1 (Ubuntu 22.04+, Debian 12+, Fedora 36+
 |---|---|
 | `cargo fmt --check` | Temiz |
 | `cargo clippy --workspace --all-targets -D warnings` | Uyarı yok |
-| `cargo test --workspace --release` | 28 birim + 18 kabul testi geçti |
+| `cargo test --workspace --release` | 28 birim + 18 kabul + 2 web dağıtıcı testi geçti |
 | `vue-tsc --noEmit` | Hata yok |
 | `vitest run` | 11/11 geçti |
 | `vite build`, `tauri build --bundles deb,rpm,appimage` | Başarılı (.deb 8,4 MiB, .rpm 8,5 MiB, AppImage 83 MiB) |
 | `.deb` paketini `apt install` ile kurma | Kuruldu; menü kısayolu, simge ve `.ekostudio` MIME türü kaydı doğrulandı |
 | `e2e/run_e2e.py` (gerçek uygulama, Xvfb + tauri-driver; debug derleme ve kurulu `.deb`) | 27/27 kontrol geçti |
 | AppImage | Açıldı, komut satırından verilen projeyi yükledi (ekran görüntüsüyle kontrol) |
+| `cargo clippy -p eko-core -p eko-web --target wasm32-unknown-unknown -D warnings` | Uyarı yok |
+| `cargo test -p eko-web` (web komut dağıtıcısı) | 2/2 geçti |
+| `npm run build:web` | Başarılı (wasm 8,6 MB, gzip 3,2 MB) |
+| `e2e/run_web_e2e.mjs` (Chrome 159 headless, yerel sunucu) | 21/21 kontrol geçti |
 
 Kabul testleri şunları doğrular: kılavuzların kaydedilip açılması, geri alınması ve kırpma/döndürmeyle konum değiştirmesi; 1366×768'den sünmeden tam 900×600 (kırparak doldur, sığdır, hedef ölçülü kırpma, kodlanmış dosya ölçüsü); katman/maske/yazı/şeklin kaydet-yeniden aç sonrası korunması ve düzenlenebilmesi; dışa aktarmada maske, opaklık ve karışım modlarının (Normal/Çarp/Ekran/Kaplama) doğru uygulanması, gri maske, kırpma maskesi; fırça, silgi, maske, kırpma ve ayarlamanın geri alınabilmesi; seçimin fırçayı sınırlaması; PNG/WebP şeffaflığı ve JPEG arka planı; ~5 MB'lık görselden ≤258 KB hedefe ulaşma ve ulaşılamayan hedefin dürüstçe raporlanması; önizleme baytlarının kaydedilen dosyayla aynı olması; sıkıştırmanın belgeyi değiştirmemesi; Türkçe yazı ve eksik font uyarısı.
 
@@ -129,6 +171,8 @@ Kabul testleri şunları doğrular: kılavuzların kaydedilip açılması, geri 
 
 - **Windows ve macOS bu ortamda test edilmedi; Linux ARM64 paketi de yalnızca CI'da üretilecek şekilde ayarlandı.** Derleme, testler ve GUI yalnızca Linux'ta çalıştırıldı. Windows/macOS paketleri CI'da üretilecek şekilde hazırlandı ama henüz hiç çalıştırılmadı. Kodda platforma özel kısım yok (Tauri/WebView2/WKWebView), yine de gerçek cihazda denenmeli.
 - Bu ortamda Linux x64 `.deb`, `.rpm` ve AppImage üretildi. `.deb` Ubuntu 24.04'e kuruldu ve test edildi; `.rpm` Fedora'da, AppImage başka dağıtımlarda denenmedi. `.dmg`, `.msi`, `.exe` burada üretilmedi.
+- **Web sürümü yalnızca headless Chrome'da test edildi.** Firefox, Safari ve mobil tarayıcılar denenmedi. GitHub Pages iş akışı hazır ama henüz bir depoda çalıştırılmadı.
+- Web sürümünde kayıplı WebP saf Rust kodlayıcıyla yapılır; aynı kalite değerinde dosya boyutu ve görünüm masaüstündeki libwebp'den biraz farklı olabilir. PNG optimizasyonu masaüstündekinden daha az küçültür.
 - Uygulama tek pencereli: zaten açıkken başka bir dosyayı "Birlikte aç" ile açmak (Windows/Linux) yeni bir pencere başlatır.
 - Uygulama imzalanmamış (Gatekeeper/SmartScreen uyarısı).
 - Ayarlamalar seçime değil tüm katmana uygulanır (seçimle sınırlamak için önce seçimi yeni katmana kopyalayın veya maske kullanın).

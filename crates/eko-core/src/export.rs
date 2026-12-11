@@ -199,14 +199,38 @@ pub fn encode_webp(w: u32, h: u32, rgba: &[u8], quality: f32, lossless: bool) ->
             "WebP en fazla 16383 px kenar destekler.".into(),
         ));
     }
+    webp_backend(w, h, rgba, quality.clamp(0.0, 100.0), lossless)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn webp_backend(w: u32, h: u32, rgba: &[u8], quality: f32, lossless: bool) -> Result<Vec<u8>> {
     let enc = webp::Encoder::from_rgba(rgba, w, h);
     let mem = if lossless {
         enc.encode_lossless()
     } else {
         // alfa kanalı korunur (libwebp kayıplı + alfa)
-        enc.encode(quality.clamp(0.0, 100.0))
+        enc.encode(quality)
     };
     Ok(mem.to_vec())
+}
+
+/// Web sürümü: libwebp (C) WebAssembly'e derlenemediği için kayıplı WebP saf
+/// Rust `webp-lossy`, kayıpsız WebP `image` (image-webp) ile kodlanır.
+#[cfg(target_arch = "wasm32")]
+fn webp_backend(w: u32, h: u32, rgba: &[u8], quality: f32, lossless: bool) -> Result<Vec<u8>> {
+    if lossless {
+        let mut out = Vec::new();
+        use image::ImageEncoder;
+        image::codecs::webp::WebPEncoder::new_lossless(&mut out)
+            .write_image(rgba, w, h, image::ExtendedColorType::Rgba8)
+            .map_err(|e| EkoError::Encode(e.to_string()))?;
+        return Ok(out);
+    }
+    let mut cfg = webp_lossy::Config::new(quality);
+    cfg.method = 4;
+    webp_lossy::Encoder::new(cfg)
+        .encode_rgba(w, h, rgba)
+        .map_err(|e| EkoError::Encode(e.to_string()))
 }
 
 /// Kayıpsız PNG; ardından oxipng ile optimize (düzey 0..6).
@@ -225,10 +249,54 @@ pub fn encode_png(w: u32, h: u32, rgba: &[u8], level: u8) -> Result<Vec<u8>> {
     optimize_png(&raw, level)
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub fn optimize_png(png: &[u8], level: u8) -> Result<Vec<u8>> {
     let mut opts = oxipng::Options::from_preset(level.min(6));
     opts.strip = oxipng::StripChunks::Safe;
     oxipng::optimize_from_memory(png, &opts).map_err(|e| EkoError::Encode(e.to_string()))
+}
+
+/// Web sürümü: oxipng (libdeflate, C) yerine aynı piksel verisini (palet ve
+/// saydamlık korunarak) en yüksek zlib düzeyi ve uyarlamalı filtreyle yeniden
+/// sıkıştırır; daha küçük olanı döndürür. Kayıpsızdır.
+#[cfg(target_arch = "wasm32")]
+pub fn optimize_png(png_bytes: &[u8], level: u8) -> Result<Vec<u8>> {
+    if level == 0 {
+        return Ok(png_bytes.to_vec());
+    }
+    let err = |e: &dyn std::fmt::Display| EkoError::Encode(e.to_string());
+    let dec = png::Decoder::new(std::io::Cursor::new(png_bytes));
+    let mut reader = dec.read_info().map_err(|e| err(&e))?;
+    let mut buf = vec![
+        0;
+        reader
+            .output_buffer_size()
+            .ok_or_else(|| err(&"PNG çok büyük"))?
+    ];
+    let frame = reader.next_frame(&mut buf).map_err(|e| err(&e))?;
+    let info = reader.info();
+    let mut out = Vec::new();
+    {
+        let mut enc = png::Encoder::new(&mut out, frame.width, frame.height);
+        enc.set_color(frame.color_type);
+        enc.set_depth(frame.bit_depth);
+        if let Some(p) = &info.palette {
+            enc.set_palette(p.to_vec());
+        }
+        if let Some(t) = &info.trns {
+            enc.set_trns(t.to_vec());
+        }
+        enc.set_compression(png::Compression::High);
+        enc.set_filter(png::Filter::Adaptive);
+        let mut w = enc.write_header().map_err(|e| err(&e))?;
+        w.write_image_data(&buf[..frame.buffer_size()])
+            .map_err(|e| err(&e))?;
+    }
+    Ok(if out.len() < png_bytes.len() {
+        out
+    } else {
+        png_bytes.to_vec()
+    })
 }
 
 pub fn encode(

@@ -1,6 +1,7 @@
 // Uygulama durumu. Belge verisi Rust'tadır (DocState yansıması); burada yalnızca
 // arayüz durumu (araç, seçili katmanlar, görünüm, renkler) tutulur.
 
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { reactive, computed } from "vue";
 import { api } from "./api";
 import type { DocState, LayerDto, LayerId, SelMode, ShapeKind, TextProps, Tool, ShapeProps } from "./types";
@@ -117,7 +118,7 @@ export function applyState(s: DocState) {
 export function updateTitle() {
   const t = store.doc.open ? `${store.doc.dirty ? "• " : ""}${store.doc.title} — Eko Studio` : "Eko Studio";
   document.title = t;
-  import("@tauri-apps/api/window").then(({ getCurrentWindow }) => getCurrentWindow().setTitle(t)).catch(() => {});
+  if ("__TAURI_INTERNALS__" in window) getCurrentWindow().setTitle(t).catch(() => {});
 }
 
 /** Rust çağrısını çalıştır; hata olursa kullanıcıya göster. */

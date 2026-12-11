@@ -23,6 +23,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.130
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
         with:
@@ -39,6 +43,8 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Clippy (WebAssembly)
+        run: cargo clippy -p eko-core -p eko-web --target wasm32-unknown-unknown -- -D warnings
       - name: Rust testleri (çekirdek + kabul testleri)
         run: cargo test --workspace --release
         env:
@@ -111,3 +117,25 @@ jobs:
             target/**/release/bundle/rpm/*.rpm
             target/**/release/bundle/appimage/*.AppImage
           if-no-files-found: error
+
+  web:
+    name: Web sürümü (WebAssembly + gerçek tarayıcı)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.130
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Web derlemesi
+        run: npm run build:web
+      - name: Web uçtan uca testi (Chrome)
+        run: node e2e/run_web_e2e.mjs "$(which google-chrome || which chromium)"
