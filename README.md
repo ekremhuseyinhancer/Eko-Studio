@@ -43,7 +43,7 @@ e2e/run_web_e2e.mjs Web sürümünde uçtan uca test (gerçek Chrome, puppeteer-
 
 Gerekenler: Rust (stable, 1.80+), Node.js 20+ (22 önerilir), npm.
 
-**Windows 10/11:** Microsoft C++ Build Tools ("Desktop development with C++"), WebView2 (Windows 11'de hazır).
+**Windows 10/11:** Microsoft C++ Build Tools ("Desktop development with C++"), WebView2 (Windows 11'de hazır). Visual Studio 2026 C derleyicisi için gereken `/std:c11` ayarı `.cargo/config.toml` içinde.
 **macOS 11+:** `xcode-select --install`.
 **Linux (Ubuntu/Debian, geliştirme ve paketleme için):**
 `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev build-essential`
@@ -169,7 +169,7 @@ Kabul testleri şunları doğrular: kılavuzların kaydedilip açılması, geri 
 
 ## Bilinen sınırlamalar
 
-- **Windows ve macOS bu ortamda test edilmedi; Linux ARM64 paketi de yalnızca CI'da üretilecek şekilde ayarlandı.** Derleme, testler ve GUI yalnızca Linux'ta çalıştırıldı. Windows/macOS paketleri CI'da üretilecek şekilde hazırlandı ama henüz hiç çalıştırılmadı. Kodda platforma özel kısım yok (Tauri/WebView2/WKWebView), yine de gerçek cihazda denenmeli.
+- **Windows ve macOS gerçek cihazda henüz denenmedi.** GUI ve uçtan uca testler yalnızca Linux'ta çalıştı. GitHub Actions'ta (11 Aralık 2026) çekirdek testleri Windows x64, macOS Intel ve macOS Apple Silicon'da geçti; Windows (msi, nsis), macOS (dmg) ve Linux x64/ARM64 (deb, rpm, AppImage) paketleri başarıyla üretildi. Paketler imzasız ve bir kullanıcının bunları kurup açması henüz denenmedi.
 - Bu ortamda Linux x64 `.deb`, `.rpm` ve AppImage üretildi. `.deb` Ubuntu 24.04'e kuruldu ve test edildi; `.rpm` Fedora'da, AppImage başka dağıtımlarda denenmedi. `.dmg`, `.msi`, `.exe` burada üretilmedi.
 - **Web sürümü yalnızca headless Chrome'da test edildi.** Firefox, Safari ve mobil tarayıcılar denenmedi. GitHub Pages iş akışı hazır ama henüz bir depoda çalıştırılmadı.
 - Web sürümünde kayıplı WebP saf Rust kodlayıcıyla yapılır; aynı kalite değerinde dosya boyutu ve görünüm masaüstündeki libwebp'den biraz farklı olabilir. PNG optimizasyonu masaüstündekinden daha az küçültür.
