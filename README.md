@@ -72,11 +72,13 @@ Dağıtım için Apple Developer ID + notarization ve Windows kod imzalama serti
 
 ### Linux'ta kurulum (son kullanıcı)
 
+(Derleme çıktısındaki dosya adlarında boşluk vardır, ör. `Eko Studio_0.1.0_amd64.deb`; aşağıda teslim edilen adlar kullanıldı.)
+
 | Dağıtım | Komut |
 |---|---|
-| Ubuntu / Debian / Mint | `sudo apt install "./Eko Studio_0.1.0_amd64.deb"` (WebKitGTK bağımlılıkları otomatik kurulur) |
-| Fedora / openSUSE | `sudo dnf install "./Eko Studio-0.1.0-1.x86_64.rpm"` |
-| Diğerleri | `chmod +x "Eko Studio_0.1.0_amd64.AppImage" && "./Eko Studio_0.1.0_amd64.AppImage"` |
+| Ubuntu / Debian / Mint | `sudo apt install ./eko-studio_0.1.0_amd64.deb` (WebKitGTK bağımlılıkları otomatik kurulur) |
+| Fedora / openSUSE | `sudo dnf install ./eko-studio-0.1.0-1.x86_64.rpm` |
+| Diğerleri | `chmod +x eko-studio_0.1.0_amd64.AppImage && ./eko-studio_0.1.0_amd64.AppImage` |
 
 Kurulumdan sonra uygulama menüde *Grafik* altında görünür; `.ekostudio` dosyaları ve PNG/JPEG/WebP/GIF/BMP/TIFF görseller için "Birlikte aç" seçeneğine eklenir.
 
