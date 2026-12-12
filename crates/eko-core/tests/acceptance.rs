@@ -1187,3 +1187,51 @@ fn guides_saved_undoable_and_follow_canvas_ops() {
     s.undo().unwrap();
     assert!(s.state().guides.is_empty());
 }
+
+#[test]
+fn same_size_operations_are_noops() {
+    setup();
+    let mut s = Session::new();
+    s.open_image(test_image_1366(), "foto", None).unwrap();
+    s.crop(RectF::new(100.0, 0.0, 1152.0, 768.0), Some((900, 600)))
+        .unwrap();
+    s.mark_saved(std::path::Path::new("/tmp/eko-ayni-olcu.ekostudio"));
+    let before = flatten(s.doc().unwrap());
+    let st0 = s.state();
+
+    // 900 × 600 belgeyi yine 900 × 600'e getirmek hiçbir şey yapmamalı
+    s.resize_image(900, 600).unwrap();
+    s.canvas_size(900, 600, Anchor::Center).unwrap();
+    s.fit_to_size(900, 600, FitMode::Cover, Anchor::Center, None)
+        .unwrap();
+    s.fit_to_size(900, 600, FitMode::Contain, Anchor::Center, None)
+        .unwrap();
+    s.crop(RectF::new(0.0, 0.0, 900.0, 600.0), Some((900, 600)))
+        .unwrap();
+    s.crop(RectF::new(0.0, 0.0, 900.0, 600.0), None).unwrap();
+
+    let st = s.state();
+    assert!(!st.dirty, "aynı ölçü işlemleri belgeyi kirletmemeli");
+    assert_eq!(st.change, st0.change, "yeni işlem kaydedilmemeli");
+    assert_eq!(
+        st.undo_label, st0.undo_label,
+        "geri al hâlâ ilk kırpmayı göstermeli"
+    );
+    let d = s.doc().unwrap();
+    assert_eq!((d.width, d.height), (900, 600));
+    assert_eq!(flatten(d), before, "pikseller birebir aynı kalmalı");
+
+    // Dışa aktarma: 900 × 600 hedef ölçü = belge ölçüsü, yeniden örnekleme yok
+    let custom = OutputSize::Custom {
+        width: 900,
+        height: 600,
+        fit: FitMode::Cover,
+        anchor: Anchor::Center,
+        padding: None,
+    };
+    let (_, _, a) = render_output(d, &custom).unwrap();
+    let (_, _, b) = render_output(d, &OutputSize::Document).unwrap();
+    assert_eq!(a, b);
+    let (_, _, c) = render_output(d, &OutputSize::Percent { percent: 100.0 }).unwrap();
+    assert_eq!(c, b);
+}

@@ -3,7 +3,7 @@ import { ref } from "vue";
 import Modal from "./Modal.vue";
 import AnchorPicker from "./AnchorPicker.vue";
 import { api } from "../../api";
-import { run, store } from "../../store";
+import { run, store, toast } from "../../store";
 import type { Anchor } from "../../types";
 
 const emit = defineEmits<{ (e: "close"): void }>();
@@ -11,6 +11,11 @@ const w = ref(store.doc.width);
 const h = ref(store.doc.height);
 const anchor = ref<Anchor>("center");
 async function apply() {
+  if (w.value === store.doc.width && h.value === store.doc.height) {
+    toast(`Görsel zaten ${w.value} × ${h.value} px; değişiklik yapılmadı.`);
+    emit("close");
+    return;
+  }
   if (await run(() => api.canvasSize(w.value, h.value, anchor.value))) emit("close");
 }
 </script>

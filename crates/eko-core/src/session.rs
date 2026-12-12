@@ -1121,6 +1121,18 @@ impl Session {
         if r.w < 1.0 || r.h < 1.0 {
             return Err(EkoError::Invalid("Kırpma alanı çok küçük.".into()));
         }
+        // Tüm tuvali aynı ölçüye "kırpmak" hiçbir şeyi değiştirmez: yeniden
+        // örnekleme, geçmiş kaydı ya da kaydedilmemiş işareti üretme.
+        {
+            let d = self.doc()?;
+            let (dw, dh) = (d.width as f64, d.height as f64);
+            let full =
+                r.x.round() == 0.0 && r.y.round() == 0.0 && r.w.round() == dw && r.h.round() == dh;
+            let same = target.is_none_or(|(w, h)| w == d.width && h == d.height);
+            if full && same {
+                return Ok(());
+            }
+        }
         match target {
             Some((w, h)) => self.edit("Kırp", None, |d| ops::crop_to_size(d, r, w, h)),
             None => self.edit("Kırp", None, |d| ops::crop(d, r)),
@@ -1128,10 +1140,22 @@ impl Session {
     }
 
     pub fn resize_image(&mut self, w: u32, h: u32) -> Result<()> {
+        if self.same_size(w, h)? {
+            return Ok(());
+        }
         self.edit("Görsel boyutu", None, |d| ops::resize_image(d, w, h))
     }
 
+    /// Belge zaten bu ölçüdeyse boyut işlemleri hiçbir şey yapmaz.
+    fn same_size(&self, w: u32, h: u32) -> Result<bool> {
+        let d = self.doc()?;
+        Ok(d.width == w && d.height == h)
+    }
+
     pub fn canvas_size(&mut self, w: u32, h: u32, anchor: Anchor) -> Result<()> {
+        if self.same_size(w, h)? {
+            return Ok(());
+        }
         self.edit("Tuval boyutu", None, |d| ops::canvas_size(d, w, h, anchor))
     }
 
@@ -1151,6 +1175,10 @@ impl Session {
         anchor: Anchor,
         fill: Option<Rgba>,
     ) -> Result<()> {
+        // Zaten hedef ölçüdeyse kırpılacak ya da boşluk eklenecek bir şey yok.
+        if self.same_size(w, h)? {
+            return Ok(());
+        }
         self.edit("Hedef ölçüye getir", None, |d| {
             ops::fit_to_size(d, w, h, mode, anchor, fill)
         })

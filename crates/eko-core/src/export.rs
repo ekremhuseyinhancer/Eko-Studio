@@ -121,7 +121,10 @@ pub fn render_output(doc: &Document, size: &OutputSize) -> Result<(u32, u32, Vec
         _ => (FitMode::Cover, Anchor::Center, None),
     };
     let (dw, dh) = (doc.width as f64, doc.height as f64);
-    let view = if matches!(size, OutputSize::Document) {
+    // Hedef ölçü belge ölçüsüyle aynıysa (ör. 900 × 600 → 900 × 600) ölçekleme
+    // yoktur; belge ölçüsünde olduğu gibi birebir üretilir.
+    let same = tw == doc.width && th == doc.height;
+    let view = if same || matches!(size, OutputSize::Document) {
         View::full(doc)
     } else if let OutputSize::Percent { .. } = size {
         // oran korunur; olası 1 px yuvarlama farkı için x ölçeği esas

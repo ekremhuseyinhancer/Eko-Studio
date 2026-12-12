@@ -2,7 +2,7 @@
 import { ref, watch } from "vue";
 import Modal from "./Modal.vue";
 import { api } from "../../api";
-import { run, store } from "../../store";
+import { run, store, toast } from "../../store";
 
 const emit = defineEmits<{ (e: "close"): void }>();
 const W0 = store.doc.width, H0 = store.doc.height;
@@ -15,6 +15,11 @@ watch(w, (v) => { if (guard) return; guard = true; if (lock.value) h.value = Mat
 watch(h, (v) => { if (guard) return; guard = true; if (lock.value) { w.value = Math.max(1, Math.round((v * W0) / H0)); pct.value = Math.round((v / H0) * 1000) / 10; } guard = false; });
 watch(pct, (v) => { if (guard) return; guard = true; w.value = Math.max(1, Math.round((W0 * v) / 100)); h.value = Math.max(1, Math.round((H0 * v) / 100)); guard = false; });
 async function apply() {
+  if (w.value === store.doc.width && h.value === store.doc.height) {
+    toast(`Görsel zaten ${w.value} × ${h.value} px; değişiklik yapılmadı.`);
+    emit("close");
+    return;
+  }
   if (await run(() => api.resizeImage(w.value, h.value), "Boyutlandırılıyor…")) emit("close");
 }
 </script>

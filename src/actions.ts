@@ -312,6 +312,13 @@ export async function applyCrop() {
   const r = store.crop.rect;
   if (!r) return;
   const target: [number, number] | null = store.crop.ratio === "target" ? [store.crop.targetW, store.crop.targetH] : null;
+  const W = store.doc.width, H = store.doc.height;
+  const full = Math.round(r.x) === 0 && Math.round(r.y) === 0 && Math.round(r.w) === W && Math.round(r.h) === H;
+  if (full && (!target || (target[0] === W && target[1] === H))) {
+    store.crop.rect = null;
+    toast(`Görsel zaten ${W} × ${H} px; kırpılacak bir şey yok.`);
+    return;
+  }
   const s = await run(() => api.crop(r, target), "Kırpılıyor…");
   if (s) {
     store.crop.rect = null;
