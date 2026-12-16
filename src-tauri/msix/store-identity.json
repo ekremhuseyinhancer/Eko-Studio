@@ -1,0 +1,6 @@
+{
+  "_aciklama": "Partner Center > Uygulamanız > Ürün kimliği (Product identity) sayfasındaki üç değeri buraya birebir yazın. Bu değerler değişmeden kalan yer tutucularla paket yalnızca test için kurulabilir; Store yüklemesinde reddedilir.",
+  "identityName": "EkoStudio.Test",
+  "publisher": "CN=EkoStudioTest",
+  "publisherDisplayName": "Eko Studio (test)"
+}

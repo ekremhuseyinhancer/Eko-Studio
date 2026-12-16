@@ -106,6 +106,22 @@ jobs:
         run: npx tauri build ${{ matrix.args }}
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
+      - name: Microsoft Store paketi (MSIX)
+        id: msix
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/make-msix.ps1
+      - name: "MSIX testi: imzala, kur, paketten başlat, kaldır"
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/test-msix.ps1 -Msix "${{ steps.msix.outputs.msix }}" -Publisher "${{ steps.msix.outputs.publisher }}"
+      - name: MSIX yükle (imzasız; Store imzalar)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: eko-studio-microsoft-store-msix
+          path: target/msix/*.msix
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: eko-studio-${{ matrix.os }}-${{ matrix.target || 'x64' }}
@@ -141,3 +157,40 @@ jobs:
           sudo apt-get install -y -qq python3-pil >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
           export EKO_PYTHON=/usr/bin/python3
           node e2e/run_web_e2e.mjs "$(which google-chrome || which chromium)"
+
+  taslak-surum:
+    # main'e her itişte paketleri taslak (gizli) bir GitHub sürümüne koyar;
+    # taslak sürümleri yalnızca depo sahibi görür. Yayınlamak elle yapılır.
+    name: Paketleri taslak sürüme yükle
+    needs: bundle
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: paketler
+      - name: Taslak sürümü güncelle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p yukle
+          find paketler -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.msix' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -exec cp {} yukle/ \;
+          ls -la yukle
+          id=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "Son derlemeler (taslak)") | .id' | head -n1)
+          if [ -z "$id" ]; then
+            id=$(gh api -X POST "repos/$GH_REPO/releases" -f tag_name=son-derlemeler -f name="Son derlemeler (taslak)" -F draft=true -f body="CI tarafından main'deki son commit'ten otomatik üretilir. Taslak: yalnızca depo sahibi görür." --jq .id)
+          fi
+          gh api -X PATCH "repos/$GH_REPO/releases/$id" -f body="CI tarafından otomatik üretildi: ${GITHUB_SHA::8} ($(date -u +%F)). Taslak: yalnızca depo sahibi görür." >/dev/null
+          for a in $(gh api "repos/$GH_REPO/releases/$id/assets?per_page=100" --jq '.[].id'); do
+            gh api -X DELETE "repos/$GH_REPO/releases/assets/$a"
+          done
+          upload=$(gh api "repos/$GH_REPO/releases/$id" --jq '.upload_url' | sed 's/{.*}//')
+          for f in yukle/*; do
+            n=$(basename "$f" | sed 's/ /_/g')
+            curl -sSf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+              --data-binary @"$f" "$upload?name=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$n")" >/dev/null
+            echo "yüklendi: $n"
+          done
