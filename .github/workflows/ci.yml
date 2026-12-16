@@ -77,6 +77,8 @@ jobs:
             os: ubuntu-22.04-arm
             args: "--bundles deb,rpm,appimage"
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: "Rust (rust-toolchain.toml, 1.100.1)"
@@ -112,6 +114,13 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/test-msix.ps1 -Msix "${{ steps.msix.outputs.msix }}" -Publisher "${{ steps.msix.outputs.publisher }}"
+      - name: MSIX'i hemen taslak sürüme koy (diğer platformları beklemeden)
+        if: runner.os == 'Windows' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./scripts/upload-draft.sh target/msix/*.msix
       - name: MSIX yükle (imzasız; Store imzalar)
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
@@ -166,6 +175,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: paketler
@@ -177,18 +187,4 @@ jobs:
           mkdir -p yukle
           find paketler -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.msix' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -exec cp {} yukle/ \;
           ls -la yukle
-          id=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "Son derlemeler (taslak)") | .id' | head -n1)
-          if [ -z "$id" ]; then
-            id=$(gh api -X POST "repos/$GH_REPO/releases" -f tag_name=son-derlemeler -f name="Son derlemeler (taslak)" -F draft=true -f body="CI tarafından main'deki son commit'ten otomatik üretilir. Taslak: yalnızca depo sahibi görür." --jq .id)
-          fi
-          gh api -X PATCH "repos/$GH_REPO/releases/$id" -f body="CI tarafından otomatik üretildi: ${GITHUB_SHA::8} ($(date -u +%F)). Taslak: yalnızca depo sahibi görür." >/dev/null
-          for a in $(gh api "repos/$GH_REPO/releases/$id/assets?per_page=100" --jq '.[].id'); do
-            gh api -X DELETE "repos/$GH_REPO/releases/assets/$a"
-          done
-          upload=$(gh api "repos/$GH_REPO/releases/$id" --jq '.upload_url' | sed 's/{.*}//')
-          for f in yukle/*; do
-            n=$(basename "$f" | sed 's/ /_/g')
-            curl -sSf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
-              --data-binary @"$f" "$upload?name=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$n")" >/dev/null
-            echo "yüklendi: $n"
-          done
+          ./scripts/upload-draft.sh yukle/*
