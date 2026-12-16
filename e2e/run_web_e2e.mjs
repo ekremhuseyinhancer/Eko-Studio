@@ -75,12 +75,14 @@ try {
     const t0 = Date.now();
     while (Date.now() - t0 < ms) {
       const f = join(dl, name);
-      if (existsSync(f) && !existsSync(f + ".crdownload") && statSync(f).size > 0) return f;
+      if (existsSync(f) && !existsSync(f + ".crdownload") && statSync(f).size > 0) { seen.add(name); return f; }
       // headless kabuk blob indirmelerini "download" adıyla kaydedebilir:
       // sayfanın istediği adı doğrulayıp dosyayı o ada taşı
       const asked = await page.evaluate(() => window.__downloads.slice());
       const fresh = existsSync(dl) ? readdirSync(dl).filter((x) => !x.endsWith(".crdownload") && !seen.has(x)) : [];
       if (asked.at(-1) === name && fresh.length) {
+        // daha önce adıyla bulunan dosyalar `seen` içinde; kalanlardan en yenisi
+        fresh.sort((x, y) => statSync(join(dl, y)).mtimeMs - statSync(join(dl, x)).mtimeMs);
         const g = join(dl, fresh[0]);
         if (statSync(g).size > 0) { renameSync(g, f); seen.add(name); return f; }
       }
