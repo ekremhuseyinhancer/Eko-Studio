@@ -1,0 +1,51 @@
+/* Eko Studio sitesi: indirme ve yama notları sayfaları (uygulamayla aynı koyu tema) */
+:root { color-scheme: dark; --bg: #16181d; --panel: #1e2026; --line: #2f333c; --text: #e5e7eb; --muted: #9aa0aa; --accent: #3b82f6; --ok: #22c55e; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+a { color: #93c5fd; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 0 20px; }
+header.top { border-bottom: 1px solid var(--line); background: #17191e; }
+header.top .wrap { display: flex; align-items: center; gap: 18px; height: 58px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 700; font-size: 17px; }
+.brand img { width: 30px; height: 30px; }
+nav { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+nav a { color: #c9cdd4; text-decoration: none; padding: 6px 10px; border-radius: 6px; font-size: 14px; }
+nav a:hover { background: #262a32; }
+nav a[aria-current="page"] { background: #262a32; color: white; }
+.hero { padding: 40px 0 18px; }
+.hero h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.2; }
+.hero p { margin: 0; color: var(--muted); max-width: 640px; }
+.version-line { margin-top: 12px !important; font-size: 14px; }
+.badge { display: inline-block; padding: 1px 9px; border-radius: 999px; background: #14532d; color: #bbf7d0; font-size: 12px; font-weight: 700; vertical-align: middle; }
+.rows { display: grid; gap: 12px; margin: 22px 0; }
+.row { display: flex; align-items: center; gap: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.row .os { width: 42px; height: 42px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #262a32; font-size: 22px; }
+.row .info { flex: 1; min-width: 0; }
+.row h3 { margin: 0; font-size: 16px; }
+.row p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+.row .alt { font-size: 13px; margin-top: 4px; display: flex; gap: 12px; flex-wrap: wrap; }
+.get { flex: none; background: var(--accent); color: white; text-decoration: none; font-weight: 600; padding: 9px 16px; border-radius: 8px; font-size: 14px; white-space: nowrap; }
+.get:hover { background: #2563eb; }
+.get[aria-disabled="true"] { background: #2d313a; color: var(--muted); pointer-events: none; }
+.note { color: var(--muted); font-size: 13.5px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.layout { display: grid; grid-template-columns: 210px 1fr; gap: 28px; padding: 18px 0 40px; }
+.side { position: sticky; top: 16px; align-self: start; display: flex; flex-direction: column; gap: 2px; }
+.side .title { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+.side a { color: #c9cdd4; text-decoration: none; padding: 5px 8px; border-radius: 6px; font-size: 14px; }
+.side a span { display: inline-block; min-width: 46px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.side a:hover { background: #262a32; }
+.release { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; scroll-margin-top: 16px; }
+.release .label { color: var(--muted); font-size: 12.5px; text-transform: uppercase; letter-spacing: .06em; display: flex; gap: 8px; align-items: center; }
+.release h2 { margin: 4px 0 0; font-size: 21px; }
+.release .date { color: var(--muted); font-size: 13.5px; margin-bottom: 6px; }
+.release h3 { margin: 14px 0 4px; font-size: 14px; color: #c9cdd4; }
+.release ul { margin: 0; padding-left: 20px; }
+.release li { margin: 3px 0; }
+footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 18px 0 28px; }
+footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 700px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .row { flex-wrap: wrap; }
+  nav a { padding: 6px 7px; }
+}

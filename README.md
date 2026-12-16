@@ -106,7 +106,23 @@ Uzun işlemler (render, sıkıştırma) Web Worker'larda çalışır; arayüz do
 
 İmzalama yapılandırılmadı: macOS'ta ilk açılışta Gatekeeper uyarısı (sağ tık → Aç), Windows'ta SmartScreen uyarısı çıkar.
 Dağıtım için Apple Developer ID + notarization ve Windows kod imzalama sertifikası `tauri.conf.json` / CI gizli değişkenlerine eklenmelidir.
-`.github/workflows/ci.yml` her push'ta Linux'ta lint + testleri + uçtan uca testi çalıştırır, ardından Windows, macOS (ARM + Intel) ve Linux (x64 + ARM64; deb, rpm, AppImage) paketlerini üretip artefakt olarak yükler. Linux paketleri, eski glibc'li Ubuntu 22.04'te derlendiği için daha yeni dağıtımlarda da çalışır.
+`.github/workflows/ci.yml` her push'ta Linux'ta lint + testleri + uçtan uca testi çalıştırır, ardından Windows, macOS (evrensel: ARM + Intel) ve Linux (x64 + ARM64; deb, rpm, AppImage) paketlerini üretip artefakt olarak yükler. Linux paketleri, eski glibc'li Ubuntu 22.04'te derlendiği için daha yeni dağıtımlarda da çalışır.
+
+## Sürümleme ve güncelleme
+
+**Sürüm numarası tek yerden gelir: `package.json`.** `tauri.conf.json` (`"version": "../package.json"`), MSIX paketi (`scripts/make-msix.ps1`, `a.b.c.0`), Hakkında penceresi ve site oradan okur; `Cargo.toml` / `Cargo.lock` betikle eşitlenir. CI, `npm run surum:kontrol` ile hepsinin aynı olduğunu ve yama notunun yazıldığını denetler.
+
+Yeni sürüm çıkarmak:
+
+1. `npm run surum -- 0.3.0` → sürümü her yerde değiştirir, `docs/release-notes.json` başına bir kayıt ekler.
+2. Kayıttaki `TODO` yerlerine Türkçe notları yazın, `npm run surum:kontrol`, commit, `main`'e birleştirin.
+3. `git tag v0.3.0 && git push origin v0.3.0` (ya da GitHub'da `v0.3.0` etiketli bir sürüm yayınlayın).
+4. `.github/workflows/release.yml` taslak sürüm açar; Windows (EXE, MSI, Store için MSIX), macOS (Apple Silicon + Intel tek evrensel DMG) ve Linux (x64 + ARM64; deb, rpm, AppImage) paketlerini, imzalarını (`.sig`) ve `latest.json`'u yükler.
+5. GitHub'da taslağı **Publish release** ile yayınlayın. Kurulu uygulamalar bir sonraki açılışta yeni sürümü görür.
+
+**Uygulama içi güncelleme:** Masaüstü uygulaması açılışta `releases/latest/download/latest.json` adresine bakar. Yeni sürüm varsa üst çubukta **Güncelleme var** çıkar; basınca yama notları (`release-notes.json`, sitedeki *Yama notları* sayfasıyla aynı) gösterilir. Kullanıcı **Güncelle**'ye basmadan hiçbir şey indirilmez. Paketler, `tauri.conf.json`'daki açık anahtarla doğrulanır; imzalamak için depoda `TAURI_SIGNING_PRIVATE_KEY` secret'ı gerekir (anahtar şifresizse `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` gerekmez). Microsoft Store (MSIX) kurulumunda düğme görünmez ve güncelleyici yüklenmez; Store günceller.
+
+**Site:** `docs/` içindeki `indir.html` (GitHub API'den her zaman en son yayınlanmış sürümün dosyaları), `yama-notlari.html` ve `release-notes.json`, `npm run build:web` ile web sürümünün yanına kopyalanır ve Pages'te yayınlanır.
 
 ### Linux'ta kurulum (son kullanıcı)
 

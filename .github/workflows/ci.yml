@@ -31,6 +31,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Sürüm numaraları ve yama notları uyumlu mu?
+        run: npm run surum:kontrol
       - name: Arayüz tip denetimi
         run: npm run typecheck
       - name: Arayüz birim testleri
@@ -63,14 +65,12 @@ jobs:
           - name: Windows x64
             os: windows-latest
             args: ""
-          - name: macOS Apple Silicon
+          # Tek Mac işi: Apple Silicon + Intel tek evrensel uygulamada
+          # (GitHub'da Mac makinesi kıt; iki ayrı iş sırada çok bekliyordu)
+          - name: macOS (Apple Silicon + Intel)
             os: macos-latest
-            args: "--target aarch64-apple-darwin"
-            target: aarch64-apple-darwin
-          - name: macOS Intel
-            os: macos-latest
-            args: "--target x86_64-apple-darwin"
-            target: x86_64-apple-darwin
+            args: "--target universal-apple-darwin"
+            target: universal-apple-darwin
           # Linux: eski glibc'li Ubuntu 22.04'te derlenir, daha yeni dağıtımlarda da çalışır
           - name: Linux x64
             os: ubuntu-22.04
@@ -79,13 +79,15 @@ jobs:
             os: ubuntu-22.04-arm
             args: "--bundles deb,rpm,appimage"
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: "Rust (rust-toolchain.toml, 1.100.1)"
         run: rustup toolchain install
       - name: Hedef platform
         if: matrix.target
-        run: rustup target add ${{ matrix.target }}
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
         with:
@@ -98,7 +100,6 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev patchelf file
       - run: npm ci
       - name: Çekirdek testleri (bu işletim sisteminde)
-        if: matrix.target != 'x86_64-apple-darwin'
         run: cargo test -p eko-core --release
         env:
           EKO_NO_SYSTEM_FONTS: "1"
@@ -106,6 +107,29 @@ jobs:
         run: npx tauri build ${{ matrix.args }}
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
+      - name: Microsoft Store paketi (MSIX)
+        id: msix
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/make-msix.ps1
+      - name: "MSIX testi: imzala, kur, paketten başlat, kaldır"
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/test-msix.ps1 -Msix "${{ steps.msix.outputs.msix }}" -Publisher "${{ steps.msix.outputs.publisher }}"
+      - name: MSIX'i hemen taslak sürüme koy (diğer platformları beklemeden)
+        if: runner.os == 'Windows' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ./scripts/upload-draft.sh target/msix/*.msix
+      - name: MSIX yükle (imzasız; Store imzalar)
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: eko-studio-microsoft-store-msix
+          path: target/msix/*.msix
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: eko-studio-${{ matrix.os }}-${{ matrix.target || 'x64' }}
@@ -141,3 +165,28 @@ jobs:
           sudo apt-get install -y -qq python3-pil >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil)
           export EKO_PYTHON=/usr/bin/python3
           node e2e/run_web_e2e.mjs "$(which google-chrome || which chromium)"
+
+  taslak-surum:
+    # main'e her itişte paketleri taslak (gizli) bir GitHub sürümüne koyar;
+    # taslak sürümleri yalnızca depo sahibi görür. Yayınlamak elle yapılır.
+    name: Paketleri taslak sürüme yükle
+    needs: bundle
+    # bir platform başarısız olsa da biten paketler yüklenir
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: paketler
+      - name: Taslak sürümü güncelle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir -p yukle
+          find paketler -type f \( -name '*.exe' -o -name '*.msi' -o -name '*.msix' -o -name '*.dmg' -o -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' \) -exec cp {} yukle/ \;
+          ls -la yukle
+          ./scripts/upload-draft.sh yukle/*

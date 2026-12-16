@@ -2,12 +2,17 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+
+// Sürüm tek yerden gelir: package.json (tauri.conf.json, Cargo.toml ve MSIX de buna bağlı)
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
 const host = process.env.TAURI_DEV_HOST;
 
 // https://v2.tauri.app/start/frontend/vite/
 export default defineConfig(({ mode }) => ({
   plugins: [vue()],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   resolve: {
     alias: {
       // web sürümü: Rust motoru (wasm-bindgen çıktısı); masaüstü: boş taslak

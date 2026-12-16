@@ -1,0 +1,42 @@
+[
+  {
+    "version": "0.2.0",
+    "date": "2026-12-16",
+    "title": "Uygulama içi güncelleme ve Microsoft Store paketi",
+    "sections": [
+      {
+        "title": "Yeni",
+        "items": [
+          "Masaüstü uygulaması açılışta yeni sürüm olup olmadığına bakar. Yeni sürüm varsa üst çubukta “Güncelleme var” düğmesi çıkar; yama notlarını okuyup “Güncelle”ye bastığınızda indirilip kurulur. Siz basmadan hiçbir şey indirilmez.",
+          "Microsoft Store için MSIX paketi. Store’dan kurulan sürümü Store günceller; bu sürümde “Güncelleme var” düğmesi görünmez.",
+          "Sitede “Yama notları” sayfası ve her zaman en son sürümü gösteren indirme sayfası.",
+          "Hakkında penceresi uygulamanın gerçek sürüm numarasını gösterir."
+        ]
+      },
+      {
+        "title": "Düzeltmeler",
+        "items": [
+          "Görseli aynı ölçüye boyutlandırmak (ör. 900×600 → 900×600) artık gereksiz bir işlem yapmıyor."
+        ]
+      }
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-11",
+    "title": "İlk sürüm",
+    "sections": [
+      {
+        "title": "Yeni",
+        "items": [
+          "Windows, macOS (Apple Silicon ve Intel) ve Linux için masaüstü uygulaması; kurulumsuz web sürümü.",
+          "Katmanlar, maskeler, gruplar ve karışım modları; kırpma, yeniden boyutlandırma, tuval boyutu, döndürme.",
+          "Seçim araçları (dikdörtgen, elips, kement, sihirli değnek), fırça, silgi, yazı ve şekiller.",
+          "Parlaklık/kontrast, doygunluk/sıcaklık, siyah-beyaz, bulanıklık ve keskinleştirme ayarları.",
+          "Hedef dosya boyutuna göre sıkıştırarak kaydetme (JPEG, WebP, PNG) ve .ekostudio proje dosyası.",
+          "Cetvel ve kılavuzlar; otomatik kurtarma kayıtları."
+        ]
+      }
+    ]
+  }
+]

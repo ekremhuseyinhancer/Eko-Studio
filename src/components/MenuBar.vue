@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { menus, type MenuItem } from "../menus";
 import { shortcutLabel } from "../units";
 import logoUrl from "../assets/logo.png";
+import UpdateNotice from "./UpdateNotice.vue";
 
 const open = ref<number | null>(null);
 const sub = ref<string | null>(null);
@@ -75,6 +76,7 @@ const en = (it: MenuItem) => !it.enabled || it.enabled();
         </template>
       </div>
     </div>
+    <UpdateNotice />
   </nav>
 </template>
 
