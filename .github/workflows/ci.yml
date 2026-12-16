@@ -31,6 +31,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Sürüm numaraları ve yama notları uyumlu mu?
+        run: npm run surum:kontrol
       - name: Arayüz tip denetimi
         run: npm run typecheck
       - name: Arayüz birim testleri

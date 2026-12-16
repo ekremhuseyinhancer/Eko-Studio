@@ -912,16 +912,51 @@ async fn recovery_discard(app: AppHandle, doc_id: String) -> Res<()> {
     Ok(())
 }
 
+/// Microsoft Store (MSIX) kurulumu mu? Store bu kopyaları kendisi günceller; uygulama
+/// kendi kendine güncelleme indirmemeli. `EKO_STUDIO_STORE` ile derlenen kopyalar ve
+/// MSIX paketinden çalışan kopyalar (Windows paket kimliği olan süreçler) Store sayılır.
+fn store_install() -> bool {
+    if option_env!("EKO_STUDIO_STORE").is_some() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        extern "system" {
+            fn GetCurrentPackageFullName(length: *mut u32, name: *mut u16) -> i32;
+        }
+        const APPMODEL_ERROR_NO_PACKAGE: i32 = 15700;
+        let mut length = 0u32;
+        // Paketli süreçte ERROR_INSUFFICIENT_BUFFER, paketsizde APPMODEL_ERROR_NO_PACKAGE döner.
+        let rc = unsafe { GetCurrentPackageFullName(&mut length, std::ptr::null_mut()) };
+        rc != APPMODEL_ERROR_NO_PACKAGE
+    }
+    #[cfg(not(windows))]
+    false
+}
+
+/// Bu kopya uygulama içinden güncelleme sunabilir mi (siteden / GitHub'dan kurulanlar).
+#[tauri::command]
+fn can_self_update() -> bool {
+    !store_install()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_process::init());
+    if !store_install() {
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+    builder
         .manage(AppState {
             pending_open: Mutex::new(files_from_args(std::env::args())),
             ..AppState::default()
         })
         .invoke_handler(tauri::generate_handler![
+            can_self_update,
             get_state,
             undo,
             redo,

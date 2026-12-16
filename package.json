@@ -1,7 +1,7 @@
 {
   "name": "eko-studio",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,14 +12,18 @@
     "tauri": "tauri",
     "wasm": "cargo build -p eko-web --target wasm32-unknown-unknown --release && wasm-bindgen --target web --out-dir src/web/pkg target/wasm32-unknown-unknown/release/eko_web.wasm",
     "dev:web": "npm run wasm && vite --mode web",
-    "build:web": "npm run wasm && vue-tsc --noEmit && vite build --mode web --base ./ --outDir dist-web",
+    "build:web": "npm run wasm && vue-tsc --noEmit && vite build --mode web --base ./ --outDir dist-web && node scripts/site.mjs",
     "preview:web": "vite preview --outDir dist-web --port 4173",
-    "test:web-e2e": "node e2e/run_web_e2e.mjs"
+    "test:web-e2e": "node e2e/run_web_e2e.mjs",
+    "surum": "node scripts/surum.mjs",
+    "surum:kontrol": "node scripts/surum.mjs kontrol"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-clipboard-manager": "^2.5.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "vue": "^3.5.47"
   },
   "devDependencies": {

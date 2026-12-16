@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#17191e" />
+<meta name="description" content="Eko Studio yama notları: her sürümde gelen yenilikler ve düzeltmeler." />
+<title>Yama notları · Eko Studio</title>
+<link rel="icon" type="image/png" href="favicon.png" />
+<link rel="stylesheet" href="site.css" />
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><img src="icon-192.png" alt="" />Eko Studio</a>
+  <nav aria-label="Site">
+    <a href="./">Web sürümü</a>
+    <a href="indir.html">İndir</a>
+    <a href="yama-notlari.html" aria-current="page">Yama notları</a>
+    <a href="https://github.com/ekremhuseyinhancer/Eko-Studio">GitHub ↗</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Yama notları</h1>
+    <p>Her sürümde gelen yenilikler ve düzeltmeler. Masaüstü uygulaması yeni sürüm bulduğunda aynı notları güncelleme penceresinde gösterir.</p>
+  </section>
+  <div class="layout">
+    <aside class="side" id="index"><div class="title">Sürümler</div></aside>
+    <div id="list"><noscript><p>Notları görmek için JavaScript gerekli. Ham liste: <a href="release-notes.json">release-notes.json</a></p></noscript></div>
+  </div>
+</main>
+
+<footer><div class="wrap"><span>© Eko Studio</span><span><a href="indir.html">Uygulamayı indir</a> · <a href="release-notes.json">release-notes.json</a> · <a href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases">Sürüm dosyaları</a></span></div></footer>
+
+<script>
+// Notlar release-notes.json'da durur; bu sayfa ve masaüstü güncelleme penceresi aynı metni gösterir.
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const fmtDate = (d) => new Date(d + "T00:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+fetch("release-notes.json", { cache: "no-store" })
+  .then((r) => r.json())
+  .then((notes) => {
+    const index = document.getElementById("index"), list = document.getElementById("list");
+    notes.forEach((n, i) => {
+      const id = "v" + n.version.replace(/\./g, "-");
+      const link = el("a"); link.href = "#" + id; link.append(el("span", null, n.version), n.title); index.append(link);
+      const sec = el("section", "release"); sec.id = id;
+      const label = el("div", "label", "Sürüm " + n.version);
+      if (i === 0) label.append(el("span", "badge", "En yeni"));
+      sec.append(label, el("h2", null, n.title), el("div", "date", fmtDate(n.date)));
+      for (const s of n.sections) {
+        sec.append(el("h3", null, s.title));
+        const ul = el("ul"); s.items.forEach((t) => ul.append(el("li", null, t))); sec.append(ul);
+      }
+      list.append(sec);
+    });
+    if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  })
+  .catch(() => document.getElementById("list").append(el("p", null, "Yama notları yüklenemedi. Sayfayı yenilemeyi deneyin.")));
+</script>
+</body>
+</html>

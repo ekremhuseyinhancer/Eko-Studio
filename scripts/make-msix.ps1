@@ -28,7 +28,8 @@ function Find-SdkTool([string]$name) {
 $makeappx = Find-SdkTool "makeappx.exe"
 $makepri = Find-SdkTool "makepri.exe"
 
-$conf = Get-Content (Join-Path $root "src-tauri\tauri.conf.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+# Sürüm tek yerden: package.json (tauri.conf.json da oradan okur)
+$conf = Get-Content (Join-Path $root "package.json") -Raw -Encoding UTF8 | ConvertFrom-Json
 $id = Get-Content (Join-Path $root $IdentityFile) -Raw -Encoding UTF8 | ConvertFrom-Json
 # Store, sürümün 4. hanesinin 0 olmasını ister
 $parts = @($conf.version.Split(".") | ForEach-Object { [int]$_ })

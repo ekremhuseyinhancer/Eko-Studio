@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#17191e" />
+<meta name="description" content="Eko Studio masaüstü uygulamasını indirin: Windows, macOS (Apple Silicon ve Intel) ve Linux. Her zaman en son sürüm." />
+<title>İndir · Eko Studio</title>
+<link rel="icon" type="image/png" href="favicon.png" />
+<link rel="stylesheet" href="site.css" />
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><img src="icon-192.png" alt="" />Eko Studio</a>
+  <nav aria-label="Site">
+    <a href="./">Web sürümü</a>
+    <a href="indir.html" aria-current="page">İndir</a>
+    <a href="yama-notlari.html">Yama notları</a>
+    <a href="https://github.com/ekremhuseyinhancer/Eko-Studio">GitHub ↗</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Eko Studio’yu bilgisayarınıza kurun</h1>
+    <p>Hafif görsel düzenleyici. Tüm işlemler cihazınızda yapılır; hesap ya da dosya yükleme yoktur. Kurulu uygulama yeni sürüm çıktığında size sorar, siz onaylamadan hiçbir şey indirmez.</p>
+    <p class="version-line" id="version">En son sürüm yükleniyor…</p>
+  </section>
+
+  <div class="rows">
+    <article class="row" data-platform="windows">
+      <div class="os"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#f25022" d="M1 1h10v10H1z"/><path fill="#7fba00" d="M13 1h10v10H13z"/><path fill="#00a4ef" d="M1 13h10v10H1z"/><path fill="#ffb900" d="M13 13h10v10H13z"/></svg></div>
+      <div class="info">
+        <h3>Windows</h3>
+        <p>Windows 10 ve 11 · 64 bit</p>
+        <div class="alt"><a data-asset="msi" href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases/latest">MSI paketi</a></div>
+      </div>
+      <a class="get" data-asset="exe" href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases/latest">EXE indir</a>
+    </article>
+    <article class="row" data-platform="mac">
+      <div class="os"><svg viewBox="0 0 24 24" width="24" height="24" fill="#e5e7eb" aria-hidden="true"><path d="M17.05 12.54c.02 2.15 1.89 2.87 1.91 2.88-.02.05-.3 1.06-.98 2.1-.58.89-1.18 1.78-2.12 1.8-.93.02-1.23-.55-2.29-.55-1.06 0-1.39.54-2.26.57-.91.03-1.61-.97-2.2-1.85-1.2-1.73-2.12-4.89-.89-7.02a3.4 3.4 0 0 1 2.84-1.73c.89-.02 1.72.6 2.26.6.54 0 1.56-.75 2.63-.64.45.02 1.72.18 2.53 1.37-.07.04-1.51.88-1.49 2.47ZM15.24 7.56c.49-.59.82-1.41.73-2.23-.7.03-1.55.47-2.06 1.06-.45.52-.84 1.35-.74 2.15.79.06 1.59-.4 2.07-.98Z"/></svg></div>
+      <div class="info">
+        <h3>macOS · Apple Silicon ve Intel</h3>
+        <p>macOS 11 ve sonrası · tek paket her iki işlemcide çalışır</p>
+      </div>
+      <a class="get" data-asset="dmg" href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases/latest">DMG indir</a>
+    </article>
+    <article class="row" data-platform="linux-x64">
+      <div class="os" aria-hidden="true">🐧</div>
+      <div class="info">
+        <h3>Linux · x64</h3>
+        <p>Ubuntu, Debian ve türevleri için DEB; Fedora/openSUSE için RPM; diğerleri için AppImage</p>
+        <div class="alt"><a data-asset="rpm-x64" href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases/latest">RPM</a><a data-asset="appimage-x64" href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases/latest">AppImage</a></div>
+      </div>
+      <a class="get" data-asset="deb-x64" href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases/latest">DEB indir</a>
+    </article>
+    <article class="row" data-platform="linux-arm64">
+      <div class="os" aria-hidden="true">🐧</div>
+      <div class="info">
+        <h3>Linux · ARM64</h3>
+        <p>Raspberry Pi 5 ve ARM64 bilgisayarlar</p>
+        <div class="alt"><a data-asset="rpm-arm64" href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases/latest">RPM</a><a data-asset="appimage-arm64" href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases/latest">AppImage</a></div>
+      </div>
+      <a class="get" data-asset="deb-arm64" href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases/latest">DEB indir</a>
+    </article>
+  </div>
+
+  <p class="note">Paketler henüz Apple ve Microsoft sertifikasıyla imzalanmadı; ilk açılışta macOS “geliştirici doğrulanamadı”, Windows SmartScreen uyarısı gösterebilir. Kurmadan denemek isterseniz <a href="./">web sürümünü</a> kullanabilirsiniz. Tüm dosyalar: <a id="all-files" href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases/latest">GitHub sürüm sayfası ↗</a></p>
+</main>
+
+<footer><div class="wrap"><span>© Eko Studio</span><span><a href="./">Web sürümü</a> · <a href="yama-notlari.html">Yama notları</a> · <a href="https://github.com/ekremhuseyinhancer/Eko-Studio/releases">Tüm sürümler</a></span></div></footer>
+
+<script>
+// İndirme bağlantıları her zaman GitHub'daki en son yayınlanmış sürümü gösterir.
+// API'ye ulaşılamazsa bağlantılar sürüm sayfasına (releases/latest) gider.
+const patterns = {
+  exe: /_x64-setup\.exe$/i,
+  msi: /_x64(_[a-z]{2}-[A-Z]{2})?\.msi$/i,
+  dmg: /_universal\.dmg$/i,
+  "deb-x64": /_amd64\.deb$/i,
+  "rpm-x64": /\.x86_64\.rpm$/i,
+  "appimage-x64": /_amd64\.AppImage$/i,
+  "deb-arm64": /_arm64\.deb$/i,
+  "rpm-arm64": /\.aarch64\.rpm$/i,
+  "appimage-arm64": /_aarch64\.AppImage$/i,
+};
+const mb = (b) => (b / 1e6).toFixed(1).replace(".", ",") + " MB";
+const fmtDate = (d) => new Date(d).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+fetch("https://api.github.com/repos/ekremhuseyinhancer/Eko-Studio/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+  .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+  .then((rel) => {
+    const v = rel.tag_name.replace(/^v/, "");
+    const line = document.getElementById("version");
+    line.textContent = `Sürüm ${v} · ${fmtDate(rel.published_at)} · `;
+    const a = document.createElement("a");
+    a.href = `yama-notlari.html#v${v.replace(/\./g, "-")}`;
+    a.textContent = "Bu sürümde neler var?";
+    line.append(a);
+    document.getElementById("all-files").href = rel.html_url;
+    for (const el of document.querySelectorAll("[data-asset]")) {
+      const asset = rel.assets.find((x) => patterns[el.dataset.asset].test(x.name));
+      if (asset) {
+        el.href = asset.browser_download_url;
+        el.title = `${asset.name} (${mb(asset.size)})`;
+      } else el.href = rel.html_url;
+    }
+  })
+  .catch(() => {
+    document.getElementById("version").textContent = "Dosyalar GitHub sürüm sayfasından indirilir.";
+  });
+</script>
+</body>
+</html>
